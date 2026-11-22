@@ -1,0 +1,5 @@
+# Client patch DLLs: never diff/merge/convert.
+*.dll binary
+# Server patch series: byte-exact on every checkout (no CRLF conversion with core.autocrlf=true),
+# otherwise `git apply` of it can fail on Windows.
+*.patch -text

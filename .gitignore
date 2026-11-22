@@ -1,0 +1,26 @@
+# Never commit copyrighted game files, HoYo payloads or prefixes. The only binaries tracked are the
+# paired client patches under patch/ (re-included below).
+game/
+server/
+resources/
+wine/
+*.dll
+!patch/windows/Astrolabe.dll
+!patch/linux/Astrolabe.wine.dll
+*.exe
+*.sys
+*.jar
+*.pck
+*.blk
+*.p12
+secfile/*.bin
+secfile/*.pem
+logs/
+*.log
+pfx/
+mongodb-data/
+# build outputs
+bin/*.so
+*.so
+__pycache__/
+*.pyc
