@@ -2774,6 +2774,1549 @@ index ea07825..ceea199 100644
      emu.grasscutter.net.proto.VectorOuterClass.getDescriptor();
      emu.grasscutter.net.proto.KeepRotTypeOuterClass.getDescriptor();
    }
+diff --git a/src/generated/main/java/emu/grasscutter/net/proto/ElectroherculesStartParamOuterClass.java b/src/generated/main/java/emu/grasscutter/net/proto/ElectroherculesStartParamOuterClass.java
+index 30fc0bf..8a2f5e2 100644
+--- a/src/generated/main/java/emu/grasscutter/net/proto/ElectroherculesStartParamOuterClass.java
++++ b/src/generated/main/java/emu/grasscutter/net/proto/ElectroherculesStartParamOuterClass.java
+@@ -19,10 +19,10 @@ public final class ElectroherculesStartParamOuterClass {
+       com.google.protobuf.MessageOrBuilder {
+ 
+     /**
+-     * <code>uint32 LOHAJIABHDJ = 2;</code>
+-     * @return The lOHAJIABHDJ.
++     * <code>uint32 difficulty = 9;</code>
++     * @return The difficulty.
+      */
+-    int getLOHAJIABHDJ();
++    int getDifficulty();
+   }
+   /**
+    * Protobuf type {@code ElectroherculesStartParam}
+@@ -69,9 +69,9 @@ public final class ElectroherculesStartParamOuterClass {
+             case 0:
+               done = true;
+               break;
+-            case 16: {
++            case 72: {
+ 
+-              lOHAJIABHDJ_ = input.readUInt32();
++              difficulty_ = input.readUInt32();
+               break;
+             }
+             default: {
+@@ -106,15 +106,15 @@ public final class ElectroherculesStartParamOuterClass {
+               emu.grasscutter.net.proto.ElectroherculesStartParamOuterClass.ElectroherculesStartParam.class, emu.grasscutter.net.proto.ElectroherculesStartParamOuterClass.ElectroherculesStartParam.Builder.class);
+     }
+ 
+-    public static final int LOHAJIABHDJ_FIELD_NUMBER = 2;
+-    private int lOHAJIABHDJ_;
++    public static final int DIFFICULTY_FIELD_NUMBER = 9;
++    private int difficulty_;
+     /**
+-     * <code>uint32 LOHAJIABHDJ = 2;</code>
+-     * @return The lOHAJIABHDJ.
++     * <code>uint32 difficulty = 9;</code>
++     * @return The difficulty.
+      */
+     @java.lang.Override
+-    public int getLOHAJIABHDJ() {
+-      return lOHAJIABHDJ_;
++    public int getDifficulty() {
++      return difficulty_;
+     }
+ 
+     private byte memoizedIsInitialized = -1;
+@@ -131,8 +131,8 @@ public final class ElectroherculesStartParamOuterClass {
+     @java.lang.Override
+     public void writeTo(com.google.protobuf.CodedOutputStream output)
+                         throws java.io.IOException {
+-      if (lOHAJIABHDJ_ != 0) {
+-        output.writeUInt32(2, lOHAJIABHDJ_);
++      if (difficulty_ != 0) {
++        output.writeUInt32(9, difficulty_);
+       }
+       unknownFields.writeTo(output);
+     }
+@@ -143,9 +143,9 @@ public final class ElectroherculesStartParamOuterClass {
+       if (size != -1) return size;
+ 
+       size = 0;
+-      if (lOHAJIABHDJ_ != 0) {
++      if (difficulty_ != 0) {
+         size += com.google.protobuf.CodedOutputStream
+-          .computeUInt32Size(2, lOHAJIABHDJ_);
++          .computeUInt32Size(9, difficulty_);
+       }
+       size += unknownFields.getSerializedSize();
+       memoizedSize = size;
+@@ -162,8 +162,8 @@ public final class ElectroherculesStartParamOuterClass {
+       }
+       emu.grasscutter.net.proto.ElectroherculesStartParamOuterClass.ElectroherculesStartParam other = (emu.grasscutter.net.proto.ElectroherculesStartParamOuterClass.ElectroherculesStartParam) obj;
+ 
+-      if (getLOHAJIABHDJ()
+-          != other.getLOHAJIABHDJ()) return false;
++      if (getDifficulty()
++          != other.getDifficulty()) return false;
+       if (!unknownFields.equals(other.unknownFields)) return false;
+       return true;
+     }
+@@ -175,8 +175,8 @@ public final class ElectroherculesStartParamOuterClass {
+       }
+       int hash = 41;
+       hash = (19 * hash) + getDescriptor().hashCode();
+-      hash = (37 * hash) + LOHAJIABHDJ_FIELD_NUMBER;
+-      hash = (53 * hash) + getLOHAJIABHDJ();
++      hash = (37 * hash) + DIFFICULTY_FIELD_NUMBER;
++      hash = (53 * hash) + getDifficulty();
+       hash = (29 * hash) + unknownFields.hashCode();
+       memoizedHashCode = hash;
+       return hash;
+@@ -310,7 +310,7 @@ public final class ElectroherculesStartParamOuterClass {
+       @java.lang.Override
+       public Builder clear() {
+         super.clear();
+-        lOHAJIABHDJ_ = 0;
++        difficulty_ = 0;
+ 
+         return this;
+       }
+@@ -338,7 +338,7 @@ public final class ElectroherculesStartParamOuterClass {
+       @java.lang.Override
+       public emu.grasscutter.net.proto.ElectroherculesStartParamOuterClass.ElectroherculesStartParam buildPartial() {
+         emu.grasscutter.net.proto.ElectroherculesStartParamOuterClass.ElectroherculesStartParam result = new emu.grasscutter.net.proto.ElectroherculesStartParamOuterClass.ElectroherculesStartParam(this);
+-        result.lOHAJIABHDJ_ = lOHAJIABHDJ_;
++        result.difficulty_ = difficulty_;
+         onBuilt();
+         return result;
+       }
+@@ -387,8 +387,8 @@ public final class ElectroherculesStartParamOuterClass {
+ 
+       public Builder mergeFrom(emu.grasscutter.net.proto.ElectroherculesStartParamOuterClass.ElectroherculesStartParam other) {
+         if (other == emu.grasscutter.net.proto.ElectroherculesStartParamOuterClass.ElectroherculesStartParam.getDefaultInstance()) return this;
+-        if (other.getLOHAJIABHDJ() != 0) {
+-          setLOHAJIABHDJ(other.getLOHAJIABHDJ());
++        if (other.getDifficulty() != 0) {
++          setDifficulty(other.getDifficulty());
+         }
+         this.mergeUnknownFields(other.unknownFields);
+         onChanged();
+@@ -419,33 +419,33 @@ public final class ElectroherculesStartParamOuterClass {
+         return this;
+       }
+ 
+-      private int lOHAJIABHDJ_ ;
++      private int difficulty_ ;
+       /**
+-       * <code>uint32 LOHAJIABHDJ = 2;</code>
+-       * @return The lOHAJIABHDJ.
++       * <code>uint32 difficulty = 9;</code>
++       * @return The difficulty.
+        */
+       @java.lang.Override
+-      public int getLOHAJIABHDJ() {
+-        return lOHAJIABHDJ_;
++      public int getDifficulty() {
++        return difficulty_;
+       }
+       /**
+-       * <code>uint32 LOHAJIABHDJ = 2;</code>
+-       * @param value The lOHAJIABHDJ to set.
++       * <code>uint32 difficulty = 9;</code>
++       * @param value The difficulty to set.
+        * @return This builder for chaining.
+        */
+-      public Builder setLOHAJIABHDJ(int value) {
+-        
+-        lOHAJIABHDJ_ = value;
++      public Builder setDifficulty(int value) {
++
++        difficulty_ = value;
+         onChanged();
+         return this;
+       }
+       /**
+-       * <code>uint32 LOHAJIABHDJ = 2;</code>
++       * <code>uint32 difficulty = 9;</code>
+        * @return This builder for chaining.
+        */
+-      public Builder clearLOHAJIABHDJ() {
+-        
+-        lOHAJIABHDJ_ = 0;
++      public Builder clearDifficulty() {
++
++        difficulty_ = 0;
+         onChanged();
+         return this;
+       }
+@@ -504,7 +504,7 @@ public final class ElectroherculesStartParamOuterClass {
+ 
+   private static final com.google.protobuf.Descriptors.Descriptor
+     internal_static_ElectroherculesStartParam_descriptor;
+-  private static final 
++  private static final
+     com.google.protobuf.GeneratedMessageV3.FieldAccessorTable
+       internal_static_ElectroherculesStartParam_fieldAccessorTable;
+ 
+@@ -516,9 +516,9 @@ public final class ElectroherculesStartParamOuterClass {
+       descriptor;
+   static {
+     java.lang.String[] descriptorData = {
+-      "\n\037ElectroherculesStartParam.proto\"0\n\031Ele" +
+-      "ctroherculesStartParam\022\023\n\013LOHAJIABHDJ\030\002 " +
+-      "\001(\rB\033\n\031emu.grasscutter.net.protob\006proto3"
++      "\n\037ElectroherculesStartParam.proto\"/\n\031Ele" +
++      "ctroherculesStartParam\022\022\n\ndifficulty\030\t \001" +
++      "(\rB\033\n\031emu.grasscutter.net.protob\006proto3"
+     };
+     descriptor = com.google.protobuf.Descriptors.FileDescriptor
+       .internalBuildGeneratedFileFrom(descriptorData,
+@@ -529,7 +529,7 @@ public final class ElectroherculesStartParamOuterClass {
+     internal_static_ElectroherculesStartParam_fieldAccessorTable = new
+       com.google.protobuf.GeneratedMessageV3.FieldAccessorTable(
+         internal_static_ElectroherculesStartParam_descriptor,
+-        new java.lang.String[] { "LOHAJIABHDJ", });
++        new java.lang.String[] { "Difficulty", });
+   }
+ 
+   // @@protoc_insertion_point(outer_class_scope)
+diff --git a/src/generated/main/java/emu/grasscutter/net/proto/GalleryFlowerStartParamOuterClass.java b/src/generated/main/java/emu/grasscutter/net/proto/GalleryFlowerStartParamOuterClass.java
+index 1606395..b298a61 100644
+--- a/src/generated/main/java/emu/grasscutter/net/proto/GalleryFlowerStartParamOuterClass.java
++++ b/src/generated/main/java/emu/grasscutter/net/proto/GalleryFlowerStartParamOuterClass.java
+@@ -19,10 +19,10 @@ public final class GalleryFlowerStartParamOuterClass {
+       com.google.protobuf.MessageOrBuilder {
+ 
+     /**
+-     * <code>uint32 KFALJEDEEOG = 4;</code>
+-     * @return The kFALJEDEEOG.
++     * <code>uint32 target_score = 15;</code>
++     * @return The targetScore.
+      */
+-    int getKFALJEDEEOG();
++    int getTargetScore();
+   }
+   /**
+    * Protobuf type {@code GalleryFlowerStartParam}
+@@ -69,9 +69,9 @@ public final class GalleryFlowerStartParamOuterClass {
+             case 0:
+               done = true;
+               break;
+-            case 32: {
++            case 120: {
+ 
+-              kFALJEDEEOG_ = input.readUInt32();
++              targetScore_ = input.readUInt32();
+               break;
+             }
+             default: {
+@@ -106,15 +106,15 @@ public final class GalleryFlowerStartParamOuterClass {
+               emu.grasscutter.net.proto.GalleryFlowerStartParamOuterClass.GalleryFlowerStartParam.class, emu.grasscutter.net.proto.GalleryFlowerStartParamOuterClass.GalleryFlowerStartParam.Builder.class);
+     }
+ 
+-    public static final int KFALJEDEEOG_FIELD_NUMBER = 4;
+-    private int kFALJEDEEOG_;
++    public static final int TARGET_SCORE_FIELD_NUMBER = 15;
++    private int targetScore_;
+     /**
+-     * <code>uint32 KFALJEDEEOG = 4;</code>
+-     * @return The kFALJEDEEOG.
++     * <code>uint32 target_score = 15;</code>
++     * @return The targetScore.
+      */
+     @java.lang.Override
+-    public int getKFALJEDEEOG() {
+-      return kFALJEDEEOG_;
++    public int getTargetScore() {
++      return targetScore_;
+     }
+ 
+     private byte memoizedIsInitialized = -1;
+@@ -131,8 +131,8 @@ public final class GalleryFlowerStartParamOuterClass {
+     @java.lang.Override
+     public void writeTo(com.google.protobuf.CodedOutputStream output)
+                         throws java.io.IOException {
+-      if (kFALJEDEEOG_ != 0) {
+-        output.writeUInt32(4, kFALJEDEEOG_);
++      if (targetScore_ != 0) {
++        output.writeUInt32(15, targetScore_);
+       }
+       unknownFields.writeTo(output);
+     }
+@@ -143,9 +143,9 @@ public final class GalleryFlowerStartParamOuterClass {
+       if (size != -1) return size;
+ 
+       size = 0;
+-      if (kFALJEDEEOG_ != 0) {
++      if (targetScore_ != 0) {
+         size += com.google.protobuf.CodedOutputStream
+-          .computeUInt32Size(4, kFALJEDEEOG_);
++          .computeUInt32Size(15, targetScore_);
+       }
+       size += unknownFields.getSerializedSize();
+       memoizedSize = size;
+@@ -162,8 +162,8 @@ public final class GalleryFlowerStartParamOuterClass {
+       }
+       emu.grasscutter.net.proto.GalleryFlowerStartParamOuterClass.GalleryFlowerStartParam other = (emu.grasscutter.net.proto.GalleryFlowerStartParamOuterClass.GalleryFlowerStartParam) obj;
+ 
+-      if (getKFALJEDEEOG()
+-          != other.getKFALJEDEEOG()) return false;
++      if (getTargetScore()
++          != other.getTargetScore()) return false;
+       if (!unknownFields.equals(other.unknownFields)) return false;
+       return true;
+     }
+@@ -175,8 +175,8 @@ public final class GalleryFlowerStartParamOuterClass {
+       }
+       int hash = 41;
+       hash = (19 * hash) + getDescriptor().hashCode();
+-      hash = (37 * hash) + KFALJEDEEOG_FIELD_NUMBER;
+-      hash = (53 * hash) + getKFALJEDEEOG();
++      hash = (37 * hash) + TARGET_SCORE_FIELD_NUMBER;
++      hash = (53 * hash) + getTargetScore();
+       hash = (29 * hash) + unknownFields.hashCode();
+       memoizedHashCode = hash;
+       return hash;
+@@ -310,7 +310,7 @@ public final class GalleryFlowerStartParamOuterClass {
+       @java.lang.Override
+       public Builder clear() {
+         super.clear();
+-        kFALJEDEEOG_ = 0;
++        targetScore_ = 0;
+ 
+         return this;
+       }
+@@ -338,7 +338,7 @@ public final class GalleryFlowerStartParamOuterClass {
+       @java.lang.Override
+       public emu.grasscutter.net.proto.GalleryFlowerStartParamOuterClass.GalleryFlowerStartParam buildPartial() {
+         emu.grasscutter.net.proto.GalleryFlowerStartParamOuterClass.GalleryFlowerStartParam result = new emu.grasscutter.net.proto.GalleryFlowerStartParamOuterClass.GalleryFlowerStartParam(this);
+-        result.kFALJEDEEOG_ = kFALJEDEEOG_;
++        result.targetScore_ = targetScore_;
+         onBuilt();
+         return result;
+       }
+@@ -387,8 +387,8 @@ public final class GalleryFlowerStartParamOuterClass {
+ 
+       public Builder mergeFrom(emu.grasscutter.net.proto.GalleryFlowerStartParamOuterClass.GalleryFlowerStartParam other) {
+         if (other == emu.grasscutter.net.proto.GalleryFlowerStartParamOuterClass.GalleryFlowerStartParam.getDefaultInstance()) return this;
+-        if (other.getKFALJEDEEOG() != 0) {
+-          setKFALJEDEEOG(other.getKFALJEDEEOG());
++        if (other.getTargetScore() != 0) {
++          setTargetScore(other.getTargetScore());
+         }
+         this.mergeUnknownFields(other.unknownFields);
+         onChanged();
+@@ -419,33 +419,33 @@ public final class GalleryFlowerStartParamOuterClass {
+         return this;
+       }
+ 
+-      private int kFALJEDEEOG_ ;
++      private int targetScore_ ;
+       /**
+-       * <code>uint32 KFALJEDEEOG = 4;</code>
+-       * @return The kFALJEDEEOG.
++       * <code>uint32 target_score = 15;</code>
++       * @return The targetScore.
+        */
+       @java.lang.Override
+-      public int getKFALJEDEEOG() {
+-        return kFALJEDEEOG_;
++      public int getTargetScore() {
++        return targetScore_;
+       }
+       /**
+-       * <code>uint32 KFALJEDEEOG = 4;</code>
+-       * @param value The kFALJEDEEOG to set.
++       * <code>uint32 target_score = 15;</code>
++       * @param value The targetScore to set.
+        * @return This builder for chaining.
+        */
+-      public Builder setKFALJEDEEOG(int value) {
+-        
+-        kFALJEDEEOG_ = value;
++      public Builder setTargetScore(int value) {
++
++        targetScore_ = value;
+         onChanged();
+         return this;
+       }
+       /**
+-       * <code>uint32 KFALJEDEEOG = 4;</code>
++       * <code>uint32 target_score = 15;</code>
+        * @return This builder for chaining.
+        */
+-      public Builder clearKFALJEDEEOG() {
+-        
+-        kFALJEDEEOG_ = 0;
++      public Builder clearTargetScore() {
++
++        targetScore_ = 0;
+         onChanged();
+         return this;
+       }
+@@ -504,7 +504,7 @@ public final class GalleryFlowerStartParamOuterClass {
+ 
+   private static final com.google.protobuf.Descriptors.Descriptor
+     internal_static_GalleryFlowerStartParam_descriptor;
+-  private static final 
++  private static final
+     com.google.protobuf.GeneratedMessageV3.FieldAccessorTable
+       internal_static_GalleryFlowerStartParam_fieldAccessorTable;
+ 
+@@ -516,9 +516,9 @@ public final class GalleryFlowerStartParamOuterClass {
+       descriptor;
+   static {
+     java.lang.String[] descriptorData = {
+-      "\n\035GalleryFlowerStartParam.proto\".\n\027Galle" +
+-      "ryFlowerStartParam\022\023\n\013KFALJEDEEOG\030\004 \001(\rB" +
+-      "\033\n\031emu.grasscutter.net.protob\006proto3"
++      "\n\035GalleryFlowerStartParam.proto\"/\n\027Galle" +
++      "ryFlowerStartParam\022\024\n\014target_score\030\017 \001(\r" +
++      "B\033\n\031emu.grasscutter.net.protob\006proto3"
+     };
+     descriptor = com.google.protobuf.Descriptors.FileDescriptor
+       .internalBuildGeneratedFileFrom(descriptorData,
+@@ -529,7 +529,7 @@ public final class GalleryFlowerStartParamOuterClass {
+     internal_static_GalleryFlowerStartParam_fieldAccessorTable = new
+       com.google.protobuf.GeneratedMessageV3.FieldAccessorTable(
+         internal_static_GalleryFlowerStartParam_descriptor,
+-        new java.lang.String[] { "KFALJEDEEOG", });
++        new java.lang.String[] { "TargetScore", });
+   }
+ 
+   // @@protoc_insertion_point(outer_class_scope)
+diff --git a/src/generated/main/java/emu/grasscutter/net/proto/GalleryStartNotifyOuterClass.java b/src/generated/main/java/emu/grasscutter/net/proto/GalleryStartNotifyOuterClass.java
+index 5f525d8..6859d5d 100644
+--- a/src/generated/main/java/emu/grasscutter/net/proto/GalleryStartNotifyOuterClass.java
++++ b/src/generated/main/java/emu/grasscutter/net/proto/GalleryStartNotifyOuterClass.java
+@@ -18,35 +18,69 @@ public final class GalleryStartNotifyOuterClass {
+       // @@protoc_insertion_point(interface_extends:GalleryStartNotify)
+       com.google.protobuf.MessageOrBuilder {
+ 
++    /**
++     * <code>uint32 gallery_id = 2;</code>
++     * @return The galleryId.
++     */
++    int getGalleryId();
++
++    /**
++     * <code>uint32 start_time = 3;</code>
++     * @return The startTime.
++     */
+     int getStartTime();
+ 
+-    int getPlayerCount();
++    /**
++     * <code>uint32 end_time = 6;</code>
++     * @return The endTime.
++     */
++    int getEndTime();
+ 
++    /**
++     * <code>uint32 owner_uid = 11;</code>
++     * @return The ownerUid.
++     */
+     int getOwnerUid();
+ 
+-    int getEndTime();
+-
+-    int getGalleryId();
++    /**
++     * <code>uint32 player_count = 15;</code>
++     * @return The playerCount.
++     */
++    int getPlayerCount();
+ 
++    /**
++     * <code>.ElectroherculesStartParam electrohercules_start_param = 5;</code>
++     * @return Whether the electroherculesStartParam field is set.
++     */
+     boolean hasElectroherculesStartParam();
+-
++    /**
++     * <code>.ElectroherculesStartParam electrohercules_start_param = 5;</code>
++     * @return The electroherculesStartParam.
++     */
+     emu.grasscutter.net.proto.ElectroherculesStartParamOuterClass.ElectroherculesStartParam getElectroherculesStartParam();
+-
++    /**
++     * <code>.ElectroherculesStartParam electrohercules_start_param = 5;</code>
++     */
+     emu.grasscutter.net.proto.ElectroherculesStartParamOuterClass.ElectroherculesStartParamOrBuilder getElectroherculesStartParamOrBuilder();
+ 
++    /**
++     * <code>.GalleryFlowerStartParam flower_start_param = 9;</code>
++     * @return Whether the flowerStartParam field is set.
++     */
+     boolean hasFlowerStartParam();
+-
++    /**
++     * <code>.GalleryFlowerStartParam flower_start_param = 9;</code>
++     * @return The flowerStartParam.
++     */
+     emu.grasscutter.net.proto.GalleryFlowerStartParamOuterClass.GalleryFlowerStartParam getFlowerStartParam();
+-
++    /**
++     * <code>.GalleryFlowerStartParam flower_start_param = 9;</code>
++     */
+     emu.grasscutter.net.proto.GalleryFlowerStartParamOuterClass.GalleryFlowerStartParamOrBuilder getFlowerStartParamOrBuilder();
+ 
+     public emu.grasscutter.net.proto.GalleryStartNotifyOuterClass.GalleryStartNotify.DetailCase getDetailCase();
+   }
+   /**
+-   * <pre>
+-   * CmdId: 4631
+-   * </pre>
+-   *
+    * Protobuf type {@code GalleryStartNotify}
+    */
+   public static final class GalleryStartNotify extends
+@@ -91,14 +125,19 @@ public final class GalleryStartNotifyOuterClass {
+             case 0:
+               done = true;
+               break;
+-            case 120: {
++            case 16: {
+ 
+-              endTime_ = input.readUInt32();
++              galleryId_ = input.readUInt32();
+               break;
+             }
+-            case 66: {
++            case 24: {
++
++              startTime_ = input.readUInt32();
++              break;
++            }
++            case 42: {
+               emu.grasscutter.net.proto.ElectroherculesStartParamOuterClass.ElectroherculesStartParam.Builder subBuilder = null;
+-              if (detailCase_ == 8) {
++              if (detailCase_ == 5) {
+                 subBuilder = ((emu.grasscutter.net.proto.ElectroherculesStartParamOuterClass.ElectroherculesStartParam) detail_).toBuilder();
+               }
+               detail_ =
+@@ -107,32 +146,17 @@ public final class GalleryStartNotifyOuterClass {
+                 subBuilder.mergeFrom((emu.grasscutter.net.proto.ElectroherculesStartParamOuterClass.ElectroherculesStartParam) detail_);
+                 detail_ = subBuilder.buildPartial();
+               }
+-              detailCase_ = 8;
+-              break;
+-            }
+-            case 104: {
+-
+-              playerCount_ = input.readUInt32();
++              detailCase_ = 5;
+               break;
+             }
+             case 48: {
+ 
+-              galleryId_ = input.readUInt32();
+-              break;
+-            }
+-            case 56: {
+-
+-              startTime_ = input.readUInt32();
+-              break;
+-            }
+-            case 40: {
+-
+-              ownerUid_ = input.readUInt32();
++              endTime_ = input.readUInt32();
+               break;
+             }
+-            case 128002: {
++            case 74: {
+               emu.grasscutter.net.proto.GalleryFlowerStartParamOuterClass.GalleryFlowerStartParam.Builder subBuilder = null;
+-              if (detailCase_ == 16000) {
++              if (detailCase_ == 9) {
+                 subBuilder = ((emu.grasscutter.net.proto.GalleryFlowerStartParamOuterClass.GalleryFlowerStartParam) detail_).toBuilder();
+               }
+               detail_ =
+@@ -141,7 +165,17 @@ public final class GalleryStartNotifyOuterClass {
+                 subBuilder.mergeFrom((emu.grasscutter.net.proto.GalleryFlowerStartParamOuterClass.GalleryFlowerStartParam) detail_);
+                 detail_ = subBuilder.buildPartial();
+               }
+-              detailCase_ = 16000;
++              detailCase_ = 9;
++              break;
++            }
++            case 88: {
++
++              ownerUid_ = input.readUInt32();
++              break;
++            }
++            case 120: {
++
++              playerCount_ = input.readUInt32();
+               break;
+             }
+             default: {
+@@ -181,8 +215,8 @@ public final class GalleryStartNotifyOuterClass {
+     public enum DetailCase
+         implements com.google.protobuf.Internal.EnumLite,
+             com.google.protobuf.AbstractMessage.InternalOneOfEnum {
+-      ELECTROHERCULES_START_PARAM(8),
+-      FLOWER_START_PARAM(16000),
++      ELECTROHERCULES_START_PARAM(5),
++      FLOWER_START_PARAM(9),
+       DETAIL_NOT_SET(0);
+       private final int value;
+       private DetailCase(int value) {
+@@ -200,8 +234,8 @@ public final class GalleryStartNotifyOuterClass {
+ 
+       public static DetailCase forNumber(int value) {
+         switch (value) {
+-          case 8: return ELECTROHERCULES_START_PARAM;
+-          case 16000: return FLOWER_START_PARAM;
++          case 5: return ELECTROHERCULES_START_PARAM;
++          case 9: return FLOWER_START_PARAM;
+           case 0: return DETAIL_NOT_SET;
+           default: return null;
+         }
+@@ -217,87 +251,118 @@ public final class GalleryStartNotifyOuterClass {
+           detailCase_);
+     }
+ 
+-    public static final int START_TIME_FIELD_NUMBER = 7;
+-    private int startTime_;
++    public static final int GALLERY_ID_FIELD_NUMBER = 2;
++    private int galleryId_;
++    /**
++     * <code>uint32 gallery_id = 2;</code>
++     * @return The galleryId.
++     */
++    @java.lang.Override
++    public int getGalleryId() {
++      return galleryId_;
++    }
+ 
++    public static final int START_TIME_FIELD_NUMBER = 3;
++    private int startTime_;
++    /**
++     * <code>uint32 start_time = 3;</code>
++     * @return The startTime.
++     */
+     @java.lang.Override
+     public int getStartTime() {
+       return startTime_;
+     }
+ 
+-    public static final int PLAYER_COUNT_FIELD_NUMBER = 13;
+-    private int playerCount_;
+-
++    public static final int END_TIME_FIELD_NUMBER = 6;
++    private int endTime_;
++    /**
++     * <code>uint32 end_time = 6;</code>
++     * @return The endTime.
++     */
+     @java.lang.Override
+-    public int getPlayerCount() {
+-      return playerCount_;
++    public int getEndTime() {
++      return endTime_;
+     }
+ 
+-    public static final int OWNER_UID_FIELD_NUMBER = 5;
++    public static final int OWNER_UID_FIELD_NUMBER = 11;
+     private int ownerUid_;
+-
++    /**
++     * <code>uint32 owner_uid = 11;</code>
++     * @return The ownerUid.
++     */
+     @java.lang.Override
+     public int getOwnerUid() {
+       return ownerUid_;
+     }
+ 
+-    public static final int END_TIME_FIELD_NUMBER = 15;
+-    private int endTime_;
+-
+-    @java.lang.Override
+-    public int getEndTime() {
+-      return endTime_;
+-    }
+-
+-    public static final int GALLERY_ID_FIELD_NUMBER = 6;
+-    private int galleryId_;
+-
++    public static final int PLAYER_COUNT_FIELD_NUMBER = 15;
++    private int playerCount_;
++    /**
++     * <code>uint32 player_count = 15;</code>
++     * @return The playerCount.
++     */
+     @java.lang.Override
+-    public int getGalleryId() {
+-      return galleryId_;
++    public int getPlayerCount() {
++      return playerCount_;
+     }
+ 
+-    public static final int ELECTROHERCULES_START_PARAM_FIELD_NUMBER = 8;
+-
++    public static final int ELECTROHERCULES_START_PARAM_FIELD_NUMBER = 5;
++    /**
++     * <code>.ElectroherculesStartParam electrohercules_start_param = 5;</code>
++     * @return Whether the electroherculesStartParam field is set.
++     */
+     @java.lang.Override
+     public boolean hasElectroherculesStartParam() {
+-      return detailCase_ == 8;
++      return detailCase_ == 5;
+     }
+-
++    /**
++     * <code>.ElectroherculesStartParam electrohercules_start_param = 5;</code>
++     * @return The electroherculesStartParam.
++     */
+     @java.lang.Override
+     public emu.grasscutter.net.proto.ElectroherculesStartParamOuterClass.ElectroherculesStartParam getElectroherculesStartParam() {
+-      if (detailCase_ == 8) {
++      if (detailCase_ == 5) {
+          return (emu.grasscutter.net.proto.ElectroherculesStartParamOuterClass.ElectroherculesStartParam) detail_;
+       }
+       return emu.grasscutter.net.proto.ElectroherculesStartParamOuterClass.ElectroherculesStartParam.getDefaultInstance();
+     }
+-
++    /**
++     * <code>.ElectroherculesStartParam electrohercules_start_param = 5;</code>
++     */
+     @java.lang.Override
+     public emu.grasscutter.net.proto.ElectroherculesStartParamOuterClass.ElectroherculesStartParamOrBuilder getElectroherculesStartParamOrBuilder() {
+-      if (detailCase_ == 8) {
++      if (detailCase_ == 5) {
+          return (emu.grasscutter.net.proto.ElectroherculesStartParamOuterClass.ElectroherculesStartParam) detail_;
+       }
+       return emu.grasscutter.net.proto.ElectroherculesStartParamOuterClass.ElectroherculesStartParam.getDefaultInstance();
+     }
+ 
+-    public static final int FLOWER_START_PARAM_FIELD_NUMBER = 16000;
+-
++    public static final int FLOWER_START_PARAM_FIELD_NUMBER = 9;
++    /**
++     * <code>.GalleryFlowerStartParam flower_start_param = 9;</code>
++     * @return Whether the flowerStartParam field is set.
++     */
+     @java.lang.Override
+     public boolean hasFlowerStartParam() {
+-      return detailCase_ == 16000;
++      return detailCase_ == 9;
+     }
+-
++    /**
++     * <code>.GalleryFlowerStartParam flower_start_param = 9;</code>
++     * @return The flowerStartParam.
++     */
+     @java.lang.Override
+     public emu.grasscutter.net.proto.GalleryFlowerStartParamOuterClass.GalleryFlowerStartParam getFlowerStartParam() {
+-      if (detailCase_ == 16000) {
++      if (detailCase_ == 9) {
+          return (emu.grasscutter.net.proto.GalleryFlowerStartParamOuterClass.GalleryFlowerStartParam) detail_;
+       }
+       return emu.grasscutter.net.proto.GalleryFlowerStartParamOuterClass.GalleryFlowerStartParam.getDefaultInstance();
+     }
+-
++    /**
++     * <code>.GalleryFlowerStartParam flower_start_param = 9;</code>
++     */
+     @java.lang.Override
+     public emu.grasscutter.net.proto.GalleryFlowerStartParamOuterClass.GalleryFlowerStartParamOrBuilder getFlowerStartParamOrBuilder() {
+-      if (detailCase_ == 16000) {
++      if (detailCase_ == 9) {
+          return (emu.grasscutter.net.proto.GalleryFlowerStartParamOuterClass.GalleryFlowerStartParam) detail_;
+       }
+       return emu.grasscutter.net.proto.GalleryFlowerStartParamOuterClass.GalleryFlowerStartParam.getDefaultInstance();
+@@ -317,26 +382,26 @@ public final class GalleryStartNotifyOuterClass {
+     @java.lang.Override
+     public void writeTo(com.google.protobuf.CodedOutputStream output)
+                         throws java.io.IOException {
+-      if (endTime_ != 0) {
+-        output.writeUInt32(15, endTime_);
++      if (galleryId_ != 0) {
++        output.writeUInt32(2, galleryId_);
+       }
+-      if (detailCase_ == 8) {
+-        output.writeMessage(8, (emu.grasscutter.net.proto.ElectroherculesStartParamOuterClass.ElectroherculesStartParam) detail_);
++      if (startTime_ != 0) {
++        output.writeUInt32(3, startTime_);
+       }
+-      if (playerCount_ != 0) {
+-        output.writeUInt32(13, playerCount_);
++      if (detailCase_ == 5) {
++        output.writeMessage(5, (emu.grasscutter.net.proto.ElectroherculesStartParamOuterClass.ElectroherculesStartParam) detail_);
+       }
+-      if (galleryId_ != 0) {
+-        output.writeUInt32(6, galleryId_);
++      if (endTime_ != 0) {
++        output.writeUInt32(6, endTime_);
+       }
+-      if (startTime_ != 0) {
+-        output.writeUInt32(7, startTime_);
++      if (detailCase_ == 9) {
++        output.writeMessage(9, (emu.grasscutter.net.proto.GalleryFlowerStartParamOuterClass.GalleryFlowerStartParam) detail_);
+       }
+       if (ownerUid_ != 0) {
+-        output.writeUInt32(5, ownerUid_);
++        output.writeUInt32(11, ownerUid_);
+       }
+-      if (detailCase_ == 16000) {
+-        output.writeMessage(16000, (emu.grasscutter.net.proto.GalleryFlowerStartParamOuterClass.GalleryFlowerStartParam) detail_);
++      if (playerCount_ != 0) {
++        output.writeUInt32(15, playerCount_);
+       }
+       unknownFields.writeTo(output);
+     }
+@@ -347,33 +412,33 @@ public final class GalleryStartNotifyOuterClass {
+       if (size != -1) return size;
+ 
+       size = 0;
+-      if (endTime_ != 0) {
++      if (galleryId_ != 0) {
+         size += com.google.protobuf.CodedOutputStream
+-          .computeUInt32Size(15, endTime_);
++          .computeUInt32Size(2, galleryId_);
+       }
+-      if (detailCase_ == 8) {
++      if (startTime_ != 0) {
+         size += com.google.protobuf.CodedOutputStream
+-          .computeMessageSize(8, (emu.grasscutter.net.proto.ElectroherculesStartParamOuterClass.ElectroherculesStartParam) detail_);
++          .computeUInt32Size(3, startTime_);
+       }
+-      if (playerCount_ != 0) {
++      if (detailCase_ == 5) {
+         size += com.google.protobuf.CodedOutputStream
+-          .computeUInt32Size(13, playerCount_);
++          .computeMessageSize(5, (emu.grasscutter.net.proto.ElectroherculesStartParamOuterClass.ElectroherculesStartParam) detail_);
+       }
+-      if (galleryId_ != 0) {
++      if (endTime_ != 0) {
+         size += com.google.protobuf.CodedOutputStream
+-          .computeUInt32Size(6, galleryId_);
++          .computeUInt32Size(6, endTime_);
+       }
+-      if (startTime_ != 0) {
++      if (detailCase_ == 9) {
+         size += com.google.protobuf.CodedOutputStream
+-          .computeUInt32Size(7, startTime_);
++          .computeMessageSize(9, (emu.grasscutter.net.proto.GalleryFlowerStartParamOuterClass.GalleryFlowerStartParam) detail_);
+       }
+       if (ownerUid_ != 0) {
+         size += com.google.protobuf.CodedOutputStream
+-          .computeUInt32Size(5, ownerUid_);
++          .computeUInt32Size(11, ownerUid_);
+       }
+-      if (detailCase_ == 16000) {
++      if (playerCount_ != 0) {
+         size += com.google.protobuf.CodedOutputStream
+-          .computeMessageSize(16000, (emu.grasscutter.net.proto.GalleryFlowerStartParamOuterClass.GalleryFlowerStartParam) detail_);
++          .computeUInt32Size(15, playerCount_);
+       }
+       size += unknownFields.getSerializedSize();
+       memoizedSize = size;
+@@ -390,23 +455,23 @@ public final class GalleryStartNotifyOuterClass {
+       }
+       emu.grasscutter.net.proto.GalleryStartNotifyOuterClass.GalleryStartNotify other = (emu.grasscutter.net.proto.GalleryStartNotifyOuterClass.GalleryStartNotify) obj;
+ 
++      if (getGalleryId()
++          != other.getGalleryId()) return false;
+       if (getStartTime()
+           != other.getStartTime()) return false;
+-      if (getPlayerCount()
+-          != other.getPlayerCount()) return false;
+-      if (getOwnerUid()
+-          != other.getOwnerUid()) return false;
+       if (getEndTime()
+           != other.getEndTime()) return false;
+-      if (getGalleryId()
+-          != other.getGalleryId()) return false;
++      if (getOwnerUid()
++          != other.getOwnerUid()) return false;
++      if (getPlayerCount()
++          != other.getPlayerCount()) return false;
+       if (!getDetailCase().equals(other.getDetailCase())) return false;
+       switch (detailCase_) {
+-        case 8:
++        case 5:
+           if (!getElectroherculesStartParam()
+               .equals(other.getElectroherculesStartParam())) return false;
+           break;
+-        case 15:
++        case 9:
+           if (!getFlowerStartParam()
+               .equals(other.getFlowerStartParam())) return false;
+           break;
+@@ -424,22 +489,22 @@ public final class GalleryStartNotifyOuterClass {
+       }
+       int hash = 41;
+       hash = (19 * hash) + getDescriptor().hashCode();
++      hash = (37 * hash) + GALLERY_ID_FIELD_NUMBER;
++      hash = (53 * hash) + getGalleryId();
+       hash = (37 * hash) + START_TIME_FIELD_NUMBER;
+       hash = (53 * hash) + getStartTime();
+-      hash = (37 * hash) + PLAYER_COUNT_FIELD_NUMBER;
+-      hash = (53 * hash) + getPlayerCount();
+-      hash = (37 * hash) + OWNER_UID_FIELD_NUMBER;
+-      hash = (53 * hash) + getOwnerUid();
+       hash = (37 * hash) + END_TIME_FIELD_NUMBER;
+       hash = (53 * hash) + getEndTime();
+-      hash = (37 * hash) + GALLERY_ID_FIELD_NUMBER;
+-      hash = (53 * hash) + getGalleryId();
++      hash = (37 * hash) + OWNER_UID_FIELD_NUMBER;
++      hash = (53 * hash) + getOwnerUid();
++      hash = (37 * hash) + PLAYER_COUNT_FIELD_NUMBER;
++      hash = (53 * hash) + getPlayerCount();
+       switch (detailCase_) {
+-        case 8:
++        case 5:
+           hash = (37 * hash) + ELECTROHERCULES_START_PARAM_FIELD_NUMBER;
+           hash = (53 * hash) + getElectroherculesStartParam().hashCode();
+           break;
+-        case 15:
++        case 9:
+           hash = (37 * hash) + FLOWER_START_PARAM_FIELD_NUMBER;
+           hash = (53 * hash) + getFlowerStartParam().hashCode();
+           break;
+@@ -542,10 +607,6 @@ public final class GalleryStartNotifyOuterClass {
+       return builder;
+     }
+     /**
+-     * <pre>
+-     * CmdId: 4631
+-     * </pre>
+-     *
+      * Protobuf type {@code GalleryStartNotify}
+      */
+     public static final class Builder extends
+@@ -583,15 +644,15 @@ public final class GalleryStartNotifyOuterClass {
+       @java.lang.Override
+       public Builder clear() {
+         super.clear();
++        galleryId_ = 0;
++
+         startTime_ = 0;
+ 
+-        playerCount_ = 0;
++        endTime_ = 0;
+ 
+         ownerUid_ = 0;
+ 
+-        endTime_ = 0;
+-
+-        galleryId_ = 0;
++        playerCount_ = 0;
+ 
+         detailCase_ = 0;
+         detail_ = null;
+@@ -621,19 +682,19 @@ public final class GalleryStartNotifyOuterClass {
+       @java.lang.Override
+       public emu.grasscutter.net.proto.GalleryStartNotifyOuterClass.GalleryStartNotify buildPartial() {
+         emu.grasscutter.net.proto.GalleryStartNotifyOuterClass.GalleryStartNotify result = new emu.grasscutter.net.proto.GalleryStartNotifyOuterClass.GalleryStartNotify(this);
++        result.galleryId_ = galleryId_;
+         result.startTime_ = startTime_;
+-        result.playerCount_ = playerCount_;
+-        result.ownerUid_ = ownerUid_;
+         result.endTime_ = endTime_;
+-        result.galleryId_ = galleryId_;
+-        if (detailCase_ == 8) {
++        result.ownerUid_ = ownerUid_;
++        result.playerCount_ = playerCount_;
++        if (detailCase_ == 5) {
+           if (electroherculesStartParamBuilder_ == null) {
+             result.detail_ = detail_;
+           } else {
+             result.detail_ = electroherculesStartParamBuilder_.build();
+           }
+         }
+-        if (detailCase_ == 16000) {
++        if (detailCase_ == 9) {
+           if (flowerStartParamBuilder_ == null) {
+             result.detail_ = detail_;
+           } else {
+@@ -689,20 +750,20 @@ public final class GalleryStartNotifyOuterClass {
+ 
+       public Builder mergeFrom(emu.grasscutter.net.proto.GalleryStartNotifyOuterClass.GalleryStartNotify other) {
+         if (other == emu.grasscutter.net.proto.GalleryStartNotifyOuterClass.GalleryStartNotify.getDefaultInstance()) return this;
++        if (other.getGalleryId() != 0) {
++          setGalleryId(other.getGalleryId());
++        }
+         if (other.getStartTime() != 0) {
+           setStartTime(other.getStartTime());
+         }
+-        if (other.getPlayerCount() != 0) {
+-          setPlayerCount(other.getPlayerCount());
++        if (other.getEndTime() != 0) {
++          setEndTime(other.getEndTime());
+         }
+         if (other.getOwnerUid() != 0) {
+           setOwnerUid(other.getOwnerUid());
+         }
+-        if (other.getEndTime() != 0) {
+-          setEndTime(other.getEndTime());
+-        }
+-        if (other.getGalleryId() != 0) {
+-          setGalleryId(other.getGalleryId());
++        if (other.getPlayerCount() != 0) {
++          setPlayerCount(other.getPlayerCount());
+         }
+         switch (other.getDetailCase()) {
+           case ELECTROHERCULES_START_PARAM: {
+@@ -760,20 +821,62 @@ public final class GalleryStartNotifyOuterClass {
+         return this;
+       }
+ 
+-      private int startTime_ ;
+ 
++      private int galleryId_ ;
++      /**
++       * <code>uint32 gallery_id = 2;</code>
++       * @return The galleryId.
++       */
++      @java.lang.Override
++      public int getGalleryId() {
++        return galleryId_;
++      }
++      /**
++       * <code>uint32 gallery_id = 2;</code>
++       * @param value The galleryId to set.
++       * @return This builder for chaining.
++       */
++      public Builder setGalleryId(int value) {
++
++        galleryId_ = value;
++        onChanged();
++        return this;
++      }
++      /**
++       * <code>uint32 gallery_id = 2;</code>
++       * @return This builder for chaining.
++       */
++      public Builder clearGalleryId() {
++
++        galleryId_ = 0;
++        onChanged();
++        return this;
++      }
++
++      private int startTime_ ;
++      /**
++       * <code>uint32 start_time = 3;</code>
++       * @return The startTime.
++       */
+       @java.lang.Override
+       public int getStartTime() {
+         return startTime_;
+       }
+-
++      /**
++       * <code>uint32 start_time = 3;</code>
++       * @param value The startTime to set.
++       * @return This builder for chaining.
++       */
+       public Builder setStartTime(int value) {
+ 
+         startTime_ = value;
+         onChanged();
+         return this;
+       }
+-
++      /**
++       * <code>uint32 start_time = 3;</code>
++       * @return This builder for chaining.
++       */
+       public Builder clearStartTime() {
+ 
+         startTime_ = 0;
+@@ -781,41 +884,61 @@ public final class GalleryStartNotifyOuterClass {
+         return this;
+       }
+ 
+-      private int playerCount_ ;
+-
++      private int endTime_ ;
++      /**
++       * <code>uint32 end_time = 6;</code>
++       * @return The endTime.
++       */
+       @java.lang.Override
+-      public int getPlayerCount() {
+-        return playerCount_;
++      public int getEndTime() {
++        return endTime_;
+       }
++      /**
++       * <code>uint32 end_time = 6;</code>
++       * @param value The endTime to set.
++       * @return This builder for chaining.
++       */
++      public Builder setEndTime(int value) {
+ 
+-      public Builder setPlayerCount(int value) {
+-
+-        playerCount_ = value;
++        endTime_ = value;
+         onChanged();
+         return this;
+       }
++      /**
++       * <code>uint32 end_time = 6;</code>
++       * @return This builder for chaining.
++       */
++      public Builder clearEndTime() {
+ 
+-      public Builder clearPlayerCount() {
+-
+-        playerCount_ = 0;
++        endTime_ = 0;
+         onChanged();
+         return this;
+       }
+ 
+       private int ownerUid_ ;
+-
++      /**
++       * <code>uint32 owner_uid = 11;</code>
++       * @return The ownerUid.
++       */
+       @java.lang.Override
+       public int getOwnerUid() {
+         return ownerUid_;
+       }
+-
++      /**
++       * <code>uint32 owner_uid = 11;</code>
++       * @param value The ownerUid to set.
++       * @return This builder for chaining.
++       */
+       public Builder setOwnerUid(int value) {
+ 
+         ownerUid_ = value;
+         onChanged();
+         return this;
+       }
+-
++      /**
++       * <code>uint32 owner_uid = 11;</code>
++       * @return This builder for chaining.
++       */
+       public Builder clearOwnerUid() {
+ 
+         ownerUid_ = 0;
+@@ -823,71 +946,68 @@ public final class GalleryStartNotifyOuterClass {
+         return this;
+       }
+ 
+-      private int endTime_ ;
+-
+-      @java.lang.Override
+-      public int getEndTime() {
+-        return endTime_;
+-      }
+-
+-      public Builder setEndTime(int value) {
+-
+-        endTime_ = value;
+-        onChanged();
+-        return this;
+-      }
+-
+-      public Builder clearEndTime() {
+-
+-        endTime_ = 0;
+-        onChanged();
+-        return this;
+-      }
+-
+-      private int galleryId_ ;
+-
++      private int playerCount_ ;
++      /**
++       * <code>uint32 player_count = 15;</code>
++       * @return The playerCount.
++       */
+       @java.lang.Override
+-      public int getGalleryId() {
+-        return galleryId_;
++      public int getPlayerCount() {
++        return playerCount_;
+       }
++      /**
++       * <code>uint32 player_count = 15;</code>
++       * @param value The playerCount to set.
++       * @return This builder for chaining.
++       */
++      public Builder setPlayerCount(int value) {
+ 
+-      public Builder setGalleryId(int value) {
+-
+-        galleryId_ = value;
++        playerCount_ = value;
+         onChanged();
+         return this;
+       }
++      /**
++       * <code>uint32 player_count = 15;</code>
++       * @return This builder for chaining.
++       */
++      public Builder clearPlayerCount() {
+ 
+-      public Builder clearGalleryId() {
+-
+-        galleryId_ = 0;
++        playerCount_ = 0;
+         onChanged();
+         return this;
+       }
+ 
+       private com.google.protobuf.SingleFieldBuilderV3<
+           emu.grasscutter.net.proto.ElectroherculesStartParamOuterClass.ElectroherculesStartParam, emu.grasscutter.net.proto.ElectroherculesStartParamOuterClass.ElectroherculesStartParam.Builder, emu.grasscutter.net.proto.ElectroherculesStartParamOuterClass.ElectroherculesStartParamOrBuilder> electroherculesStartParamBuilder_;
+-
++      /**
++       * <code>.ElectroherculesStartParam electrohercules_start_param = 5;</code>
++       * @return Whether the electroherculesStartParam field is set.
++       */
+       @java.lang.Override
+       public boolean hasElectroherculesStartParam() {
+-        return detailCase_ == 8;
++        return detailCase_ == 5;
+       }
+-
++      /**
++       * <code>.ElectroherculesStartParam electrohercules_start_param = 5;</code>
++       * @return The electroherculesStartParam.
++       */
+       @java.lang.Override
+       public emu.grasscutter.net.proto.ElectroherculesStartParamOuterClass.ElectroherculesStartParam getElectroherculesStartParam() {
+         if (electroherculesStartParamBuilder_ == null) {
+-          if (detailCase_ == 8) {
++          if (detailCase_ == 5) {
+             return (emu.grasscutter.net.proto.ElectroherculesStartParamOuterClass.ElectroherculesStartParam) detail_;
+           }
+           return emu.grasscutter.net.proto.ElectroherculesStartParamOuterClass.ElectroherculesStartParam.getDefaultInstance();
+         } else {
+-          if (detailCase_ == 8) {
++          if (detailCase_ == 5) {
+             return electroherculesStartParamBuilder_.getMessage();
+           }
+           return emu.grasscutter.net.proto.ElectroherculesStartParamOuterClass.ElectroherculesStartParam.getDefaultInstance();
+         }
+       }
+-
++      /**
++       * <code>.ElectroherculesStartParam electrohercules_start_param = 5;</code>
++       */
+       public Builder setElectroherculesStartParam(emu.grasscutter.net.proto.ElectroherculesStartParamOuterClass.ElectroherculesStartParam value) {
+         if (electroherculesStartParamBuilder_ == null) {
+           if (value == null) {
+@@ -898,10 +1018,12 @@ public final class GalleryStartNotifyOuterClass {
+         } else {
+           electroherculesStartParamBuilder_.setMessage(value);
+         }
+-        detailCase_ = 8;
++        detailCase_ = 5;
+         return this;
+       }
+-
++      /**
++       * <code>.ElectroherculesStartParam electrohercules_start_param = 5;</code>
++       */
+       public Builder setElectroherculesStartParam(
+           emu.grasscutter.net.proto.ElectroherculesStartParamOuterClass.ElectroherculesStartParam.Builder builderForValue) {
+         if (electroherculesStartParamBuilder_ == null) {
+@@ -910,13 +1032,15 @@ public final class GalleryStartNotifyOuterClass {
+         } else {
+           electroherculesStartParamBuilder_.setMessage(builderForValue.build());
+         }
+-        detailCase_ = 8;
++        detailCase_ = 5;
+         return this;
+       }
+-
++      /**
++       * <code>.ElectroherculesStartParam electrohercules_start_param = 5;</code>
++       */
+       public Builder mergeElectroherculesStartParam(emu.grasscutter.net.proto.ElectroherculesStartParamOuterClass.ElectroherculesStartParam value) {
+         if (electroherculesStartParamBuilder_ == null) {
+-          if (detailCase_ == 8 &&
++          if (detailCase_ == 5 &&
+               detail_ != emu.grasscutter.net.proto.ElectroherculesStartParamOuterClass.ElectroherculesStartParam.getDefaultInstance()) {
+             detail_ = emu.grasscutter.net.proto.ElectroherculesStartParamOuterClass.ElectroherculesStartParam.newBuilder((emu.grasscutter.net.proto.ElectroherculesStartParamOuterClass.ElectroherculesStartParam) detail_)
+                 .mergeFrom(value).buildPartial();
+@@ -925,24 +1049,26 @@ public final class GalleryStartNotifyOuterClass {
+           }
+           onChanged();
+         } else {
+-          if (detailCase_ == 8) {
++          if (detailCase_ == 5) {
+             electroherculesStartParamBuilder_.mergeFrom(value);
+           }
+           electroherculesStartParamBuilder_.setMessage(value);
+         }
+-        detailCase_ = 8;
++        detailCase_ = 5;
+         return this;
+       }
+-
++      /**
++       * <code>.ElectroherculesStartParam electrohercules_start_param = 5;</code>
++       */
+       public Builder clearElectroherculesStartParam() {
+         if (electroherculesStartParamBuilder_ == null) {
+-          if (detailCase_ == 8) {
++          if (detailCase_ == 5) {
+             detailCase_ = 0;
+             detail_ = null;
+             onChanged();
+           }
+         } else {
+-          if (detailCase_ == 8) {
++          if (detailCase_ == 5) {
+             detailCase_ = 0;
+             detail_ = null;
+           }
+@@ -950,28 +1076,34 @@ public final class GalleryStartNotifyOuterClass {
+         }
+         return this;
+       }
+-
++      /**
++       * <code>.ElectroherculesStartParam electrohercules_start_param = 5;</code>
++       */
+       public emu.grasscutter.net.proto.ElectroherculesStartParamOuterClass.ElectroherculesStartParam.Builder getElectroherculesStartParamBuilder() {
+         return getElectroherculesStartParamFieldBuilder().getBuilder();
+       }
+-
++      /**
++       * <code>.ElectroherculesStartParam electrohercules_start_param = 5;</code>
++       */
+       @java.lang.Override
+       public emu.grasscutter.net.proto.ElectroherculesStartParamOuterClass.ElectroherculesStartParamOrBuilder getElectroherculesStartParamOrBuilder() {
+-        if ((detailCase_ == 8) && (electroherculesStartParamBuilder_ != null)) {
++        if ((detailCase_ == 5) && (electroherculesStartParamBuilder_ != null)) {
+           return electroherculesStartParamBuilder_.getMessageOrBuilder();
+         } else {
+-          if (detailCase_ == 8) {
++          if (detailCase_ == 5) {
+             return (emu.grasscutter.net.proto.ElectroherculesStartParamOuterClass.ElectroherculesStartParam) detail_;
+           }
+           return emu.grasscutter.net.proto.ElectroherculesStartParamOuterClass.ElectroherculesStartParam.getDefaultInstance();
+         }
+       }
+-
++      /**
++       * <code>.ElectroherculesStartParam electrohercules_start_param = 5;</code>
++       */
+       private com.google.protobuf.SingleFieldBuilderV3<
+           emu.grasscutter.net.proto.ElectroherculesStartParamOuterClass.ElectroherculesStartParam, emu.grasscutter.net.proto.ElectroherculesStartParamOuterClass.ElectroherculesStartParam.Builder, emu.grasscutter.net.proto.ElectroherculesStartParamOuterClass.ElectroherculesStartParamOrBuilder>
+           getElectroherculesStartParamFieldBuilder() {
+         if (electroherculesStartParamBuilder_ == null) {
+-          if (!(detailCase_ == 8)) {
++          if (!(detailCase_ == 5)) {
+             detail_ = emu.grasscutter.net.proto.ElectroherculesStartParamOuterClass.ElectroherculesStartParam.getDefaultInstance();
+           }
+           electroherculesStartParamBuilder_ = new com.google.protobuf.SingleFieldBuilderV3<
+@@ -981,34 +1113,42 @@ public final class GalleryStartNotifyOuterClass {
+                   isClean());
+           detail_ = null;
+         }
+-        detailCase_ = 8;
++        detailCase_ = 5;
+         onChanged();;
+         return electroherculesStartParamBuilder_;
+       }
+ 
+       private com.google.protobuf.SingleFieldBuilderV3<
+           emu.grasscutter.net.proto.GalleryFlowerStartParamOuterClass.GalleryFlowerStartParam, emu.grasscutter.net.proto.GalleryFlowerStartParamOuterClass.GalleryFlowerStartParam.Builder, emu.grasscutter.net.proto.GalleryFlowerStartParamOuterClass.GalleryFlowerStartParamOrBuilder> flowerStartParamBuilder_;
+-
++      /**
++       * <code>.GalleryFlowerStartParam flower_start_param = 9;</code>
++       * @return Whether the flowerStartParam field is set.
++       */
+       @java.lang.Override
+       public boolean hasFlowerStartParam() {
+-        return detailCase_ == 16000;
++        return detailCase_ == 9;
+       }
+-
++      /**
++       * <code>.GalleryFlowerStartParam flower_start_param = 9;</code>
++       * @return The flowerStartParam.
++       */
+       @java.lang.Override
+       public emu.grasscutter.net.proto.GalleryFlowerStartParamOuterClass.GalleryFlowerStartParam getFlowerStartParam() {
+         if (flowerStartParamBuilder_ == null) {
+-          if (detailCase_ == 16000) {
++          if (detailCase_ == 9) {
+             return (emu.grasscutter.net.proto.GalleryFlowerStartParamOuterClass.GalleryFlowerStartParam) detail_;
+           }
+           return emu.grasscutter.net.proto.GalleryFlowerStartParamOuterClass.GalleryFlowerStartParam.getDefaultInstance();
+         } else {
+-          if (detailCase_ == 16000) {
++          if (detailCase_ == 9) {
+             return flowerStartParamBuilder_.getMessage();
+           }
+           return emu.grasscutter.net.proto.GalleryFlowerStartParamOuterClass.GalleryFlowerStartParam.getDefaultInstance();
+         }
+       }
+-
++      /**
++       * <code>.GalleryFlowerStartParam flower_start_param = 9;</code>
++       */
+       public Builder setFlowerStartParam(emu.grasscutter.net.proto.GalleryFlowerStartParamOuterClass.GalleryFlowerStartParam value) {
+         if (flowerStartParamBuilder_ == null) {
+           if (value == null) {
+@@ -1019,10 +1159,12 @@ public final class GalleryStartNotifyOuterClass {
+         } else {
+           flowerStartParamBuilder_.setMessage(value);
+         }
+-        detailCase_ = 16000;
++        detailCase_ = 9;
+         return this;
+       }
+-
++      /**
++       * <code>.GalleryFlowerStartParam flower_start_param = 9;</code>
++       */
+       public Builder setFlowerStartParam(
+           emu.grasscutter.net.proto.GalleryFlowerStartParamOuterClass.GalleryFlowerStartParam.Builder builderForValue) {
+         if (flowerStartParamBuilder_ == null) {
+@@ -1031,13 +1173,15 @@ public final class GalleryStartNotifyOuterClass {
+         } else {
+           flowerStartParamBuilder_.setMessage(builderForValue.build());
+         }
+-        detailCase_ = 16000;
++        detailCase_ = 9;
+         return this;
+       }
+-
++      /**
++       * <code>.GalleryFlowerStartParam flower_start_param = 9;</code>
++       */
+       public Builder mergeFlowerStartParam(emu.grasscutter.net.proto.GalleryFlowerStartParamOuterClass.GalleryFlowerStartParam value) {
+         if (flowerStartParamBuilder_ == null) {
+-          if (detailCase_ == 16000 &&
++          if (detailCase_ == 9 &&
+               detail_ != emu.grasscutter.net.proto.GalleryFlowerStartParamOuterClass.GalleryFlowerStartParam.getDefaultInstance()) {
+             detail_ = emu.grasscutter.net.proto.GalleryFlowerStartParamOuterClass.GalleryFlowerStartParam.newBuilder((emu.grasscutter.net.proto.GalleryFlowerStartParamOuterClass.GalleryFlowerStartParam) detail_)
+                 .mergeFrom(value).buildPartial();
+@@ -1046,24 +1190,26 @@ public final class GalleryStartNotifyOuterClass {
+           }
+           onChanged();
+         } else {
+-          if (detailCase_ == 16000) {
++          if (detailCase_ == 9) {
+             flowerStartParamBuilder_.mergeFrom(value);
+           }
+           flowerStartParamBuilder_.setMessage(value);
+         }
+-        detailCase_ = 16000;
++        detailCase_ = 9;
+         return this;
+       }
+-
++      /**
++       * <code>.GalleryFlowerStartParam flower_start_param = 9;</code>
++       */
+       public Builder clearFlowerStartParam() {
+         if (flowerStartParamBuilder_ == null) {
+-          if (detailCase_ == 16000) {
++          if (detailCase_ == 9) {
+             detailCase_ = 0;
+             detail_ = null;
+             onChanged();
+           }
+         } else {
+-          if (detailCase_ == 16000) {
++          if (detailCase_ == 9) {
+             detailCase_ = 0;
+             detail_ = null;
+           }
+@@ -1071,28 +1217,34 @@ public final class GalleryStartNotifyOuterClass {
+         }
+         return this;
+       }
+-
++      /**
++       * <code>.GalleryFlowerStartParam flower_start_param = 9;</code>
++       */
+       public emu.grasscutter.net.proto.GalleryFlowerStartParamOuterClass.GalleryFlowerStartParam.Builder getFlowerStartParamBuilder() {
+         return getFlowerStartParamFieldBuilder().getBuilder();
+       }
+-
++      /**
++       * <code>.GalleryFlowerStartParam flower_start_param = 9;</code>
++       */
+       @java.lang.Override
+       public emu.grasscutter.net.proto.GalleryFlowerStartParamOuterClass.GalleryFlowerStartParamOrBuilder getFlowerStartParamOrBuilder() {
+-        if ((detailCase_ == 16000) && (flowerStartParamBuilder_ != null)) {
++        if ((detailCase_ == 9) && (flowerStartParamBuilder_ != null)) {
+           return flowerStartParamBuilder_.getMessageOrBuilder();
+         } else {
+-          if (detailCase_ == 16000) {
++          if (detailCase_ == 9) {
+             return (emu.grasscutter.net.proto.GalleryFlowerStartParamOuterClass.GalleryFlowerStartParam) detail_;
+           }
+           return emu.grasscutter.net.proto.GalleryFlowerStartParamOuterClass.GalleryFlowerStartParam.getDefaultInstance();
+         }
+       }
+-
++      /**
++       * <code>.GalleryFlowerStartParam flower_start_param = 9;</code>
++       */
+       private com.google.protobuf.SingleFieldBuilderV3<
+           emu.grasscutter.net.proto.GalleryFlowerStartParamOuterClass.GalleryFlowerStartParam, emu.grasscutter.net.proto.GalleryFlowerStartParamOuterClass.GalleryFlowerStartParam.Builder, emu.grasscutter.net.proto.GalleryFlowerStartParamOuterClass.GalleryFlowerStartParamOrBuilder>
+           getFlowerStartParamFieldBuilder() {
+         if (flowerStartParamBuilder_ == null) {
+-          if (!(detailCase_ == 16000)) {
++          if (!(detailCase_ == 9)) {
+             detail_ = emu.grasscutter.net.proto.GalleryFlowerStartParamOuterClass.GalleryFlowerStartParam.getDefaultInstance();
+           }
+           flowerStartParamBuilder_ = new com.google.protobuf.SingleFieldBuilderV3<
+@@ -1102,7 +1254,7 @@ public final class GalleryStartNotifyOuterClass {
+                   isClean());
+           detail_ = null;
+         }
+-        detailCase_ = 16000;
++        detailCase_ = 9;
+         onChanged();;
+         return flowerStartParamBuilder_;
+       }
+@@ -1118,6 +1270,7 @@ public final class GalleryStartNotifyOuterClass {
+         return super.mergeUnknownFields(unknownFields);
+       }
+ 
++
+       // @@protoc_insertion_point(builder_scope:GalleryStartNotify)
+     }
+ 
+@@ -1174,12 +1327,12 @@ public final class GalleryStartNotifyOuterClass {
+     java.lang.String[] descriptorData = {
+       "\n\030GalleryStartNotify.proto\032\037Electrohercu" +
+       "lesStartParam.proto\032\035GalleryFlowerStartP" +
+-      "aram.proto\"\374\001\n\022GalleryStartNotify\022\022\n\nsta" +
+-      "rt_time\030\r \001(\r\022\024\n\014player_count\030\t \001(\r\022\021\n\to" +
+-      "wner_uid\030\016 \001(\r\022\020\n\010end_time\030\005 \001(\r\022\022\n\ngall" +
+-      "ery_id\030\013 \001(\r\022A\n\033electrohercules_start_pa" +
+-      "ram\030\010 \001(\0132\032.ElectroherculesStartParamH\000\022" +
+-      "6\n\022flower_start_param\030\017 \001(\0132\030.GalleryFlo" +
++      "aram.proto\"\374\001\n\022GalleryStartNotify\022\022\n\ngal" +
++      "lery_id\030\002 \001(\r\022\022\n\nstart_time\030\003 \001(\r\022\020\n\010end" +
++      "_time\030\006 \001(\r\022\021\n\towner_uid\030\013 \001(\r\022\024\n\014player" +
++      "_count\030\017 \001(\r\022A\n\033electrohercules_start_pa" +
++      "ram\030\005 \001(\0132\032.ElectroherculesStartParamH\000\022" +
++      "6\n\022flower_start_param\030\t \001(\0132\030.GalleryFlo" +
+       "werStartParamH\000B\010\n\006detailB\033\n\031emu.grasscu" +
+       "tter.net.protob\006proto3"
+     };
+@@ -1194,7 +1347,7 @@ public final class GalleryStartNotifyOuterClass {
+     internal_static_GalleryStartNotify_fieldAccessorTable = new
+       com.google.protobuf.GeneratedMessageV3.FieldAccessorTable(
+         internal_static_GalleryStartNotify_descriptor,
+-        new java.lang.String[] { "StartTime", "PlayerCount", "OwnerUid", "EndTime", "GalleryId", "ElectroherculesStartParam", "FlowerStartParam", "Detail", });
++        new java.lang.String[] { "GalleryId", "StartTime", "EndTime", "OwnerUid", "PlayerCount", "ElectroherculesStartParam", "FlowerStartParam", "Detail", });
+     emu.grasscutter.net.proto.ElectroherculesStartParamOuterClass.getDescriptor();
+     emu.grasscutter.net.proto.GalleryFlowerStartParamOuterClass.getDescriptor();
+   }
 diff --git a/src/generated/main/java/emu/grasscutter/net/proto/TowerBuffSelectReqOuterClass.java b/src/generated/main/java/emu/grasscutter/net/proto/TowerBuffSelectReqOuterClass.java
 new file mode 100644
 index 0000000..989ef47
@@ -5144,7 +6687,7 @@ index e53703d..f524e04 100644
          public boolean autoCreate = false;
          public boolean EXPERIMENTAL_RealPassword = false;
 diff --git a/src/main/java/emu/grasscutter/data/GameData.java b/src/main/java/emu/grasscutter/data/GameData.java
-index d3c6839..4c5ecda 100644
+index d3c6839..69dc25a 100644
 --- a/src/main/java/emu/grasscutter/data/GameData.java
 +++ b/src/main/java/emu/grasscutter/data/GameData.java
 @@ -31,8 +31,10 @@ import emu.grasscutter.data.excels.reliquary.ReliquaryLevelData;
@@ -5158,7 +6701,15 @@ index d3c6839..4c5ecda 100644
  import emu.grasscutter.data.excels.tower.TowerScheduleData;
  import emu.grasscutter.data.excels.trial.*;
  import emu.grasscutter.data.excels.weapon.WeaponCurveData;
-@@ -493,10 +495,18 @@ public final class GameData {
+@@ -197,6 +199,7 @@ public final class GameData {
+     @Getter
+     private static final Int2ObjectMap<ChapterData> chapterDataMap = new Int2ObjectOpenHashMap<>();
+ 
++    @Getter private static final Int2ObjectMap<GalleryData> galleryDataMap = new Int2ObjectOpenHashMap<>();
+     @Getter private static final Int2ObjectMap<CityData> cityDataMap = new Int2ObjectOpenHashMap<>();
+ 
+     @Getter
+@@ -493,10 +496,18 @@ public final class GameData {
      private static final Int2ObjectMap<TowerLevelData> towerLevelDataMap =
              new Int2ObjectOpenHashMap<>();
  
@@ -5177,6 +6728,26 @@ index d3c6839..4c5ecda 100644
      @Getter
      private static final Int2ObjectMap<TriggerExcelConfigData> triggerExcelConfigDataMap =
              new Int2ObjectOpenHashMap<>();
+diff --git a/src/main/java/emu/grasscutter/data/excels/GalleryData.java b/src/main/java/emu/grasscutter/data/excels/GalleryData.java
+new file mode 100644
+index 0000000..484c874
+--- /dev/null
++++ b/src/main/java/emu/grasscutter/data/excels/GalleryData.java
+@@ -0,0 +1,14 @@
++package emu.grasscutter.data.excels;
++
++import emu.grasscutter.data.GameResource;
++import emu.grasscutter.data.ResourceType;
++import lombok.Getter;
++
++@Getter
++@ResourceType(name = "GalleryExcelConfigData.json")
++public class GalleryData extends GameResource {
++    private int id;
++    private int sceneId;
++    private int controlGroupId;
++    private int duration;
++}
 diff --git a/src/main/java/emu/grasscutter/data/excels/giving/GivingData.java b/src/main/java/emu/grasscutter/data/excels/giving/GivingData.java
 index bd22eef..23a6f69 100644
 --- a/src/main/java/emu/grasscutter/data/excels/giving/GivingData.java
@@ -6909,6 +8480,114 @@ index 46977e7..721ef84 100644
      public GetGachaInfoRsp toProto(Player player) {
          return createProto(player);
      }
+diff --git a/src/main/java/emu/grasscutter/game/gallery/SceneGalleryManager.java b/src/main/java/emu/grasscutter/game/gallery/SceneGalleryManager.java
+new file mode 100644
+index 0000000..9d50d7b
+--- /dev/null
++++ b/src/main/java/emu/grasscutter/game/gallery/SceneGalleryManager.java
+@@ -0,0 +1,102 @@
++package emu.grasscutter.game.gallery;
++
++import emu.grasscutter.data.GameData;
++import emu.grasscutter.game.player.Player;
++import emu.grasscutter.game.world.Scene;
++import emu.grasscutter.net.packet.BasePacket;
++import emu.grasscutter.net.packet.PacketOpcodes;
++import emu.grasscutter.net.proto.GANBOELABIEOuterClass.GANBOELABIE;
++import emu.grasscutter.net.proto.GalleryStartNotifyOuterClass.GalleryStartNotify;
++import emu.grasscutter.net.proto.GalleryStopNotifyOuterClass.GalleryStopNotify;
++import emu.grasscutter.net.proto.GalleryStopReasonOuterClass.GalleryStopReason;
++import emu.grasscutter.scripts.constants.EventType;
++import emu.grasscutter.scripts.data.ScriptArgs;
++import java.time.Instant;
++import java.util.HashMap;
++import java.util.List;
++import java.util.Map;
++
++public final class SceneGalleryManager {
++    private record ActiveGallery(int ownerUid, int controlGroupId, int endTime) {}
++
++    private final Scene scene;
++    private final Map<Integer, ActiveGallery> activeGalleries = new HashMap<>();
++
++    public SceneGalleryManager(Scene scene) {
++        this.scene = scene;
++    }
++
++    public synchronized boolean start(int galleryId) {
++        var config = GameData.getGalleryDataMap().get(galleryId);
++        var players = List.copyOf(scene.getPlayers());
++        if (config == null || config.getSceneId() != scene.getId()
++                || players.isEmpty() || activeGalleries.containsKey(galleryId)) {
++            return false;
++        }
++
++        var host = scene.getWorld().getHost();
++        int ownerUid = players.contains(host) ? host.getUid() : players.get(0).getUid();
++        int startTime = (int) Instant.now().getEpochSecond();
++        int endTime = config.getDuration() > 0 ? startTime + config.getDuration() : 0;
++        activeGalleries.put(galleryId, new ActiveGallery(ownerUid, config.getControlGroupId(), endTime));
++
++        var initialize = new BasePacket(PacketOpcodes._GalleryInitNotify);
++        initialize.setData(GANBOELABIE.newBuilder().setGalleryId(galleryId));
++        scene.broadcastPacket(initialize);
++
++        var packet = new BasePacket(PacketOpcodes.GalleryStartNotify);
++        packet.setData(GalleryStartNotify.newBuilder()
++                .setGalleryId(galleryId)
++                .setStartTime(startTime)
++                .setEndTime(endTime)
++                .setOwnerUid(ownerUid)
++                .setPlayerCount(players.size()));
++        scene.broadcastPacket(packet);
++        scene.getScriptManager().callEvent(new ScriptArgs(config.getControlGroupId(),
++                EventType.EVENT_GALLERY_START, galleryId));
++        return true;
++    }
++
++    public synchronized boolean stop(int galleryId, boolean failed) {
++        return stop(galleryId, failed
++                ? GalleryStopReason.GalleryStopReason_GALLERY_STOP_LUA_INTERRUPT_FAIL
++                : GalleryStopReason.GalleryStopReason_GALLERY_STOP_LUA_INTERRUPT_SUCCESS, failed);
++    }
++
++    public synchronized void onTick() {
++        if (activeGalleries.isEmpty()) {
++            return;
++        }
++        long now = Instant.now().getEpochSecond();
++        var expired = activeGalleries.entrySet().stream()
++                .filter(entry -> entry.getValue().endTime() != 0 && entry.getValue().endTime() <= now)
++                .map(Map.Entry::getKey)
++                .toList();
++        for (int galleryId : expired) {
++            stop(galleryId, GalleryStopReason.GalleryStopReason_GALLERY_STOP_TIMEUP, true);
++        }
++    }
++
++    public synchronized void onPlayerLeave(Player player) {
++        var owned = activeGalleries.entrySet().stream()
++                .filter(entry -> entry.getValue().ownerUid() == player.getUid())
++                .map(Map.Entry::getKey)
++                .toList();
++        for (int galleryId : owned) {
++            stop(galleryId, GalleryStopReason.GalleryStopReason_GALLERY_STOP_OWNER_LEAVE_SCENE, true);
++        }
++    }
++
++    private boolean stop(int galleryId, GalleryStopReason reason, boolean failed) {
++        var gallery = activeGalleries.remove(galleryId);
++        if (gallery == null) {
++            return false;
++        }
++        var packet = new BasePacket(PacketOpcodes.GalleryStopNotify);
++        packet.setData(GalleryStopNotify.newBuilder().setGalleryId(galleryId).setStopReason(reason));
++        scene.broadcastPacket(packet);
++        scene.getScriptManager().callEvent(new ScriptArgs(gallery.controlGroupId(),
++                EventType.EVENT_GALLERY_STOP, galleryId, failed ? 1 : 0).setParam3(reason.getNumber()));
++        return true;
++    }
++}
 diff --git a/src/main/java/emu/grasscutter/game/managers/energy/EnergyManager.java b/src/main/java/emu/grasscutter/game/managers/energy/EnergyManager.java
 index 790b3bd..0ddab47 100644
 --- a/src/main/java/emu/grasscutter/game/managers/energy/EnergyManager.java
@@ -7960,7 +9639,7 @@ index 414a8e8..6b2bd93 100644
  
          // The second half starts with full bursts too.
 diff --git a/src/main/java/emu/grasscutter/game/world/Scene.java b/src/main/java/emu/grasscutter/game/world/Scene.java
-index 13cf392..621b114 100644
+index 13cf392..77106ee 100644
 --- a/src/main/java/emu/grasscutter/game/world/Scene.java
 +++ b/src/main/java/emu/grasscutter/game/world/Scene.java
 @@ -15,6 +15,7 @@ import emu.grasscutter.data.server.Grid;
@@ -7971,7 +9650,15 @@ index 13cf392..621b114 100644
  import emu.grasscutter.game.dungeons.challenge.WorldChallenge;
  import emu.grasscutter.game.dungeons.enums.DungeonPassConditionType;
  import emu.grasscutter.game.entity.*;
-@@ -41,6 +42,7 @@ import emu.grasscutter.scripts.constants.EventType;
+@@ -31,6 +32,7 @@ import emu.grasscutter.game.world.data.TeleportProperties;
+ import emu.grasscutter.net.packet.BasePacket;
+ import emu.grasscutter.net.proto.*;
+ import emu.grasscutter.net.proto.AttackResultOuterClass.AttackResult;
++import emu.grasscutter.game.gallery.SceneGalleryManager;
+ import emu.grasscutter.net.proto.ChangeHpDebtsReasonOuterClass;
+ import emu.grasscutter.net.proto.ChangeHpReasonOuterClass.ChangeHpReason;
+ import emu.grasscutter.net.proto.PropChangeReasonOuterClass.PropChangeReason;
+@@ -41,6 +43,7 @@ import emu.grasscutter.scripts.constants.EventType;
  import emu.grasscutter.scripts.constants.ScriptGadgetState;
  import emu.grasscutter.scripts.data.SceneBlock;
  import emu.grasscutter.scripts.data.SceneGroup;
@@ -7979,7 +9666,7 @@ index 13cf392..621b114 100644
  import emu.grasscutter.scripts.data.ScriptArgs;
  import emu.grasscutter.server.event.entity.EntityCreationEvent;
  import emu.grasscutter.server.event.player.PlayerTeleportEvent;
-@@ -82,6 +84,30 @@ public class Scene {
+@@ -82,6 +85,31 @@ public class Scene {
      @Getter @Setter private boolean dontDestroyWhenEmpty;
      @Getter private final SceneScriptManager scriptManager;
      @Getter @Setter private WorldChallenge challenge;
@@ -7987,6 +9674,7 @@ index 13cf392..621b114 100644
 +    // Overworld father/child challenges (ScriptLib CreateFatherChallenge/AttachChildChallenge/...),
 +    // keyed by (groupId, challengeIndex). Kept SEPARATE from the legacy single `challenge` above so
 +    // domains / Spiral Abyss / tower, which use getChallenge()/setChallenge(), are never affected.
++    @Getter private final SceneGalleryManager galleryManager = new SceneGalleryManager(this);
 +    @Getter private final Map<Long, FatherChallenge> fatherChallenges = new ConcurrentHashMap<>();
 +
 +    public static long fatherChallengeKey(int groupId, int index) {
@@ -8010,7 +9698,23 @@ index 13cf392..621b114 100644
      @Getter private List<DungeonSettleListener> dungeonSettleListeners;
      @Getter @Setter private int prevScene;
      @Getter @Setter private int prevScenePoint;
-@@ -1254,6 +1280,10 @@ public class Scene {
+@@ -672,6 +700,7 @@ public class Scene {
+         }
+ 
+         getPlayers().remove(player);
++        this.galleryManager.onPlayerLeave(player);
+ 		if (getPlayers().isEmpty()) {
+ 			this.goldenWolflordWeatherActive = false;
+ 		}
+@@ -1215,6 +1244,7 @@ public class Scene {
+ 	}
+ 
+     public void onTick() {
++        this.galleryManager.onTick();
+ 
+         if (this.getSceneType() == SceneType.SCENE_HOME_WORLD
+                 || this.getSceneType() == SceneType.SCENE_HOME_ROOM) {
+@@ -1254,6 +1284,10 @@ public class Scene {
          if (challenge != null) {
              challenge.onCheckTimeOut();
          }
@@ -8021,7 +9725,7 @@ index 13cf392..621b114 100644
  
          var sceneTime = getSceneTimeSeconds();
  
-@@ -2122,6 +2152,16 @@ public class Scene {
+@@ -2122,6 +2156,16 @@ public class Scene {
          if (challenge != null && group.id == challenge.getGroup().id) {
              challenge.fail();
          }
@@ -8282,7 +9986,7 @@ index e6faf48..ffa7fc0 100644
  
          if (trigger.getEvent() == EVENT_TIMER_EVENT) {
 diff --git a/src/main/java/emu/grasscutter/scripts/ScriptLib.java b/src/main/java/emu/grasscutter/scripts/ScriptLib.java
-index e7acbae..8829620 100644
+index e7acbae..a1e798e 100644
 --- a/src/main/java/emu/grasscutter/scripts/ScriptLib.java
 +++ b/src/main/java/emu/grasscutter/scripts/ScriptLib.java
 @@ -4,6 +4,8 @@ import emu.grasscutter.Grasscutter;
@@ -8953,7 +10657,7 @@ index e7acbae..8829620 100644
          if (GameData.getGuideTriggerDataStringMap().get(guideName) != null) {
  
              return 1;
-@@ -1408,26 +1561,44 @@ public class ScriptLib {
+@@ -1408,26 +1561,42 @@ public class ScriptLib {
          return 0;
      }
  
@@ -8994,9 +10698,9 @@ index e7acbae..8829620 100644
  
      public int StartGallery(int galleryId) {
 -        logger.warn("[LUA] Call unimplemented StartGallery with {}", galleryId);
-+        logger.debug("[LUA] Call unimplemented StartGallery with {}", galleryId);
- 
-         return 0;
+-
+-        return 0;
++        return sceneScriptManager.get().getScene().getGalleryManager().start(galleryId) ? 0 : 1;
      }
  
      public int StartHomeGallery(int galleryId, int uid) {
@@ -9005,7 +10709,7 @@ index e7acbae..8829620 100644
  
          return 0;
      }
-@@ -1443,19 +1614,30 @@ public class ScriptLib {
+@@ -1443,21 +1612,30 @@ public class ScriptLib {
      }
  
      public int StartSealBattle(int gadgetId, LuaTable var2) {
@@ -9035,13 +10739,16 @@ index e7acbae..8829620 100644
          return 0;
      }
  
-     public int StopGallery(int galleryId, boolean var2) {
+-    public int StopGallery(int galleryId, boolean var2) {
 -        logger.warn("[LUA] Call unimplemented StopGallery with {} {}", galleryId, var2);
-+        logger.debug("[LUA] Call unimplemented StopGallery with {} {}", galleryId, var2);
- 
-         return 0;
+-
+-        return 0;
++    public int StopGallery(int galleryId, boolean failed) {
++        return sceneScriptManager.get().getScene().getGalleryManager().stop(galleryId, failed) ? 0 : 1;
      }
-@@ -1471,7 +1653,7 @@ public class ScriptLib {
+ 
+     public int StopPlatform(int configId) {
+@@ -1471,7 +1649,7 @@ public class ScriptLib {
      }
  
      public int TowerCountTimeStatus(int isDone, int var2) {
@@ -9050,7 +10757,7 @@ index e7acbae..8829620 100644
  
          return 0;
      }
-@@ -1489,7 +1671,7 @@ public class ScriptLib {
+@@ -1489,7 +1667,7 @@ public class ScriptLib {
      }
  
      public int TransPlayerToPos(LuaTable var1) {
@@ -9059,7 +10766,7 @@ index e7acbae..8829620 100644
  
          var targetsTable = var1.get("uid_list");
          var pos = var1.get("pos");
-@@ -1527,7 +1709,7 @@ public class ScriptLib {
+@@ -1527,7 +1705,7 @@ public class ScriptLib {
      }
  
      public int TryReallocateEntityAuthority(int uid, int endConfig, int var3) {
@@ -9068,7 +10775,7 @@ index e7acbae..8829620 100644
  
          return 0;
      }
-@@ -1536,10 +1718,13 @@ public class ScriptLib {
+@@ -1536,10 +1714,13 @@ public class ScriptLib {
  
          logger.debug("[LUA] Call UnfreezeGroupLimit with {}", dungeonEntryId);
  
@@ -9086,7 +10793,7 @@ index e7acbae..8829620 100644
  
          return 0;
      }
-@@ -1581,7 +1766,7 @@ public class ScriptLib {
+@@ -1581,7 +1762,7 @@ public class ScriptLib {
      }
  
      public int UnlockFloatSignal(int groupId, int gadgetSignalId) {
@@ -9095,7 +10802,7 @@ index e7acbae..8829620 100644
  
          return 0;
      }
-@@ -1593,30 +1778,30 @@ public class ScriptLib {
+@@ -1593,30 +1774,30 @@ public class ScriptLib {
      }
  
      public int UpdatePlayerGalleryScore(int galleryId, LuaTable var2) {
@@ -9131,7 +10838,7 @@ index e7acbae..8829620 100644
  
          return 0;
      }
-@@ -1632,7 +1817,7 @@ public class ScriptLib {
+@@ -1632,7 +1813,7 @@ public class ScriptLib {
      }
  
      public int GetSeaLampActivityPhase() {
