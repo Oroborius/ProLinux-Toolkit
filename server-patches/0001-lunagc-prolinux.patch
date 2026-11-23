@@ -1179,6 +1179,63 @@ index be9370c..4af87b9 100644
  public class seCommand implements CommandHandler {
  
      private Element getElementFromString(String elementString) {
+diff --git a/src/main/java/emu/grasscutter/config/ConfigContainer.java b/src/main/java/emu/grasscutter/config/ConfigContainer.java
+index e53703d..f524e04 100644
+--- a/src/main/java/emu/grasscutter/config/ConfigContainer.java
++++ b/src/main/java/emu/grasscutter/config/ConfigContainer.java
+@@ -1,12 +1,20 @@
+ package emu.grasscutter.config;
+ 
+ import ch.qos.logback.classic.Level;
++import com.google.gson.JsonDeserializationContext;
++import com.google.gson.JsonDeserializer;
++import com.google.gson.JsonElement;
+ import com.google.gson.JsonObject;
++import com.google.gson.JsonPrimitive;
++import com.google.gson.JsonSerializationContext;
++import com.google.gson.JsonSerializer;
++import com.google.gson.annotations.JsonAdapter;
+ import com.google.gson.annotations.SerializedName;
+ import emu.grasscutter.Grasscutter;
+ import emu.grasscutter.utils.*;
+ import lombok.NoArgsConstructor;
+ 
++import java.lang.reflect.Type;
+ import java.util.*;
+ 
+ import static emu.grasscutter.Grasscutter.*;
+@@ -131,11 +139,31 @@ public class ConfigContainer {
+     }
+ 
+     public static class Language {
++        @JsonAdapter(ConfigLocaleAdapter.class)
+         public Locale language = Locale.getDefault();
++
++        @JsonAdapter(ConfigLocaleAdapter.class)
+         public Locale fallback = Locale.US;
+         public String document = "EN";
+     }
+ 
++    private static final class ConfigLocaleAdapter implements JsonDeserializer<Locale>, JsonSerializer<Locale> {
++        @Override
++        public JsonElement serialize(Locale locale, Type type, JsonSerializationContext context) {
++            return new JsonPrimitive(locale.toString());
++        }
++
++        @Override
++        public Locale deserialize(JsonElement json, Type type, JsonDeserializationContext context) {
++            String locale = json.getAsString();
++            // Gson's standard Locale format uses underscores. Also accept language tags.
++            if (locale.indexOf('-') >= 0 && locale.indexOf('_') < 0) {
++                return Locale.forLanguageTag(locale);
++            }
++            return context.deserialize(json, type);
++        }
++    }
++
+     public static class Account {
+         public boolean autoCreate = false;
+         public boolean EXPERIMENTAL_RealPassword = false;
 diff --git a/src/main/java/emu/grasscutter/data/excels/giving/GivingData.java b/src/main/java/emu/grasscutter/data/excels/giving/GivingData.java
 index bd22eef..23a6f69 100644
 --- a/src/main/java/emu/grasscutter/data/excels/giving/GivingData.java
@@ -1644,6 +1701,140 @@ index 27acc0b..3f22a45 100644
              scene.getPlayers().get(0).getTowerManager().onEnd();
          }
          ended = true;
+diff --git a/src/main/java/emu/grasscutter/game/dungeons/challenge/FatherChallenge.java b/src/main/java/emu/grasscutter/game/dungeons/challenge/FatherChallenge.java
+new file mode 100644
+index 0000000..b1b87bd
+--- /dev/null
++++ b/src/main/java/emu/grasscutter/game/dungeons/challenge/FatherChallenge.java
+@@ -0,0 +1,128 @@
++package emu.grasscutter.game.dungeons.challenge;
++
++import emu.grasscutter.Grasscutter;
++import emu.grasscutter.game.entity.EntityGadget;
++import emu.grasscutter.game.entity.EntityMonster;
++import emu.grasscutter.scripts.data.SceneTrigger;
++import emu.grasscutter.server.packet.send.PacketChallengeDataNotify;
++import java.util.Map;
++import java.util.concurrent.ConcurrentHashMap;
++import java.util.concurrent.atomic.AtomicBoolean;
++import lombok.Getter;
++
++/**
++ * Overworld "father / child" challenge orchestration, driven by the ScriptLib calls
++ * CreateFatherChallenge / AttachChildChallenge / StartFatherChallenge / StopChallenge.
++ *
++ * <p>A father is a timer whose goal is a number of completed <em>child</em> challenges; each child is
++ * an ordinary {@link WorldChallenge} built by {@link
++ * emu.grasscutter.game.dungeons.challenge.factory.ChallengeFactory} (kill-count etc.) and drives
++ * itself to {@code done()} through its own triggers. The father is polled from the scene tick and
++ * finishes when enough children have succeeded, or fails on timeout.
++ *
++ * <p>This lives ALONGSIDE the scene's single legacy {@code challenge} (domains / Spiral Abyss /
++ * tower) and never touches it: it is stored in its own per-(group,index) map and only ever acts on
++ * the WorldChallenge objects it created.
++ */
++@Getter
++public class FatherChallenge {
++    private final WorldChallenge father;
++    private final Map<Integer, WorldChallenge> children = new ConcurrentHashMap<>();
++    private final int successGoal;
++    private final int groupId;
++    private volatile boolean started = false;
++    private final AtomicBoolean finished = new AtomicBoolean(false);
++    private int lastReportedScore = -1;
++
++    public FatherChallenge(WorldChallenge father, int successGoal, int groupId) {
++        this.father = father;
++        this.successGoal = successGoal;
++        this.groupId = groupId;
++    }
++
++    /** Attach a child; if the father is already running, start the child immediately (scripts can
++     *  attach children dynamically after StartFatherChallenge). */
++    public void attachChild(int childIndex, WorldChallenge child) {
++        this.children.put(childIndex, child);
++        if (this.started && !this.finished.get()) {
++            safe(child::start);
++        }
++    }
++
++    public void start() {
++        if (this.started) return;
++        this.started = true;
++        safe(this.father::start);
++        this.children.values().forEach(c -> safe(c::start));
++    }
++
++    public void onMonsterDeath(EntityMonster monster) {
++        this.children.values().forEach(c -> safe(() -> c.onMonsterDeath(monster)));
++    }
++
++    public void onGadgetDeath(EntityGadget gadget) {
++        this.children.values().forEach(c -> safe(() -> c.onGadgetDeath(gadget)));
++    }
++
++    public void onGroupTriggerDeath(SceneTrigger trigger) {
++        this.children.values().forEach(c -> safe(() -> c.onGroupTriggerDeath(trigger)));
++    }
++
++    /** Polled from the scene tick: complete the father when enough children have succeeded, or fail
++     *  it on timeout. */
++    public void tick() {
++        if (!this.started || this.finished.get() || !this.father.inProgress()) return;
++        this.children.values().forEach(c -> safe(c::onCheckTimeOut));
++
++        long succeeded = this.children.values().stream().filter(WorldChallenge::isSuccess).count();
++        this.father.getScore().set((int) succeeded);
++        if (succeeded != this.lastReportedScore) {
++            this.lastReportedScore = (int) succeeded;
++            safe(
++                    () ->
++                            this.father
++                                    .getScene()
++                                    .broadcastPacket(
++                                            new PacketChallengeDataNotify(this.father, 1, (int) succeeded)));
++        }
++
++        if (this.successGoal > 0 && succeeded >= this.successGoal) {
++            finish(true);
++            return;
++        }
++        int limit = this.father.getTimeLimit();
++        if (limit > 0
++                && (this.father.getScene().getSceneTimeSeconds() - this.father.getStartedAt()) >= limit) {
++            finish(false);
++        }
++    }
++
++    /** success=true: father goal reached (completed children already cleaned up their own groups, so
++     *  leave them). success=false: timeout / explicit stop with fail — fail any still-running
++     *  children so their monsters are cleared. */
++    public void finish(boolean success) {
++        if (!this.finished.compareAndSet(false, true)) return;
++        if (!success) {
++            this.children.values().stream()
++                    .filter(WorldChallenge::inProgress)
++                    .forEach(c -> safe(c::fail));
++        }
++        safe(
++                () -> {
++                    if (success) this.father.done();
++                    else this.father.fail();
++                });
++    }
++
++    public boolean isFinished() {
++        return this.finished.get();
++    }
++
++    private static void safe(Runnable r) {
++        try {
++            r.run();
++        } catch (Throwable t) {
++            Grasscutter.getLogger().warn("[FatherChallenge] step failed", t);
++        }
++    }
++}
 diff --git a/src/main/java/emu/grasscutter/game/dungeons/challenge/WorldChallenge.java b/src/main/java/emu/grasscutter/game/dungeons/challenge/WorldChallenge.java
 index a99bd23..eb0ecfa 100644
 --- a/src/main/java/emu/grasscutter/game/dungeons/challenge/WorldChallenge.java
@@ -1684,7 +1875,7 @@ index ddeb30b..da42a4b 100644
  
      public void clearEnergy(ChangeEnergyReason reason) {
 diff --git a/src/main/java/emu/grasscutter/game/entity/EntityGadget.java b/src/main/java/emu/grasscutter/game/entity/EntityGadget.java
-index d392f8a..0f726ad 100644
+index d392f8a..c8f922d 100644
 --- a/src/main/java/emu/grasscutter/game/entity/EntityGadget.java
 +++ b/src/main/java/emu/grasscutter/game/entity/EntityGadget.java
 @@ -229,9 +229,17 @@ public class EntityGadget extends EntityBaseGadget {
@@ -1708,6 +1899,14 @@ index d392f8a..0f726ad 100644
              return;
          }
  
+@@ -294,6 +302,7 @@ public class EntityGadget extends EntityBaseGadget {
+         if (getScene().getChallenge() != null) {
+             getScene().getChallenge().onGadgetDeath(this);
+         }
++        getScene().onChallengeGadgetDeath(this);
+         getScene()
+                 .getScriptManager()
+                 .callEvent(
 diff --git a/src/main/java/emu/grasscutter/game/entity/EntityItem.java b/src/main/java/emu/grasscutter/game/entity/EntityItem.java
 index 6f6936d..a7ef9ff 100644
 --- a/src/main/java/emu/grasscutter/game/entity/EntityItem.java
@@ -1741,7 +1940,7 @@ index 6f6936d..a7ef9ff 100644
      }
  
 diff --git a/src/main/java/emu/grasscutter/game/entity/EntityMonster.java b/src/main/java/emu/grasscutter/game/entity/EntityMonster.java
-index a71a0bd..42433f2 100644
+index a71a0bd..2a3045a 100644
 --- a/src/main/java/emu/grasscutter/game/entity/EntityMonster.java
 +++ b/src/main/java/emu/grasscutter/game/entity/EntityMonster.java
 @@ -257,11 +257,26 @@ public class EntityMonster extends GameEntity {
@@ -1771,7 +1970,15 @@ index a71a0bd..42433f2 100644
          this.getScene().killEntity(this);
      }
  
-@@ -435,7 +450,13 @@ public class EntityMonster extends GameEntity {
+@@ -327,6 +342,7 @@ public class EntityMonster extends GameEntity {
+ 
+         // first set the challenge data
+         challenge.ifPresent(c -> c.onMonsterDeath(this));
++        scene.onChallengeMonsterDeath(this);
+ 
+         if (scriptManager.isInit() && this.getGroupId() > 0) {
+             Optional.ofNullable(scriptManager.getScriptMonsterSpawnService())
+@@ -435,7 +451,13 @@ public class EntityMonster extends GameEntity {
          //  +100%: Floors 8 – 11
          //  +150%: Floor 12
          var dungeonManager = getScene().getDungeonManager();
@@ -2694,7 +2901,7 @@ index f1f3bd9..650e6b7 100644
          }
      }
 diff --git a/src/main/java/emu/grasscutter/game/player/Player.java b/src/main/java/emu/grasscutter/game/player/Player.java
-index 023041c..84c0e86 100644
+index 023041c..fb4f4b7 100644
 --- a/src/main/java/emu/grasscutter/game/player/Player.java
 +++ b/src/main/java/emu/grasscutter/game/player/Player.java
 @@ -959,9 +959,10 @@ public class Player implements PlayerHook, FieldFetch {
@@ -2741,7 +2948,21 @@ index 023041c..84c0e86 100644
          target.onInteract(this, interactReq);
      }
  
-@@ -1522,6 +1543,11 @@ public class Player implements PlayerHook, FieldFetch {
+@@ -1412,10 +1433,11 @@ public class Player implements PlayerHook, FieldFetch {
+ 
+         runner.submit(this.getFriendsList()::loadFromDatabase);
+         runner.submit(this.getMailHandler()::loadFromDatabase);
+-        runner.submit(this.getQuestManager()::loadFromDatabase);
+-
+         runner.submit(this::loadBattlePassManager);
+ 
++        // Login uses the saved quest list to decide whether to start the prologue.
++        this.getQuestManager().loadFromDatabase();
++
+         Utils.waitFor(() -> this.getAvatars().isLoaded() && this.getInventory().isLoaded());
+ 
+ 		this.loadDailyTaskManager();
+@@ -1522,6 +1544,11 @@ public class Player implements PlayerHook, FieldFetch {
          session.send(new PacketPlayerDataNotify(this));
          session.send(new PacketStoreWeightLimitNotify());
          session.send(new PacketPlayerStoreNotify(this));
@@ -2753,7 +2974,7 @@ index 023041c..84c0e86 100644
          session.send(new PacketAvatarDataNotify(this));
  
          this.getProgressManager().onPlayerLogin();
-@@ -1550,6 +1576,14 @@ public class Player implements PlayerHook, FieldFetch {
+@@ -1550,6 +1577,14 @@ public class Player implements PlayerHook, FieldFetch {
          this.investigationManager.onPlayerLogin();
  
          session.send(new PacketWidgetGadgetAllDataNotify());
@@ -2768,7 +2989,7 @@ index 023041c..84c0e86 100644
          session.send(new PacketCombineDataNotify(this.unlockedCombines));
          session.send(new PacketGetChatEmojiCollectionRsp(this.getChatEmojiIdList()));
          this.forgingManager.sendForgeDataNotify();
-@@ -1607,38 +1641,44 @@ public class Player implements PlayerHook, FieldFetch {
+@@ -1607,38 +1642,44 @@ public class Player implements PlayerHook, FieldFetch {
      }
  
      public void onLogout() {
@@ -2890,11 +3111,66 @@ index dfe4d0f..d93ad7e 100644
              this.player.sendPacket(new PacketSetOpenStateRsp(Retcode.RET_FAIL));
              return;
          }
+diff --git a/src/main/java/emu/grasscutter/game/quest/GameMainQuest.java b/src/main/java/emu/grasscutter/game/quest/GameMainQuest.java
+index e0fdd7d..230e6fa 100644
+--- a/src/main/java/emu/grasscutter/game/quest/GameMainQuest.java
++++ b/src/main/java/emu/grasscutter/game/quest/GameMainQuest.java
+@@ -236,6 +236,10 @@ public class GameMainQuest {
+     // Rewinds to the last finished/unfinished rewind quest, and returns the avatar rewind position
+     // (if it exists)
+     public List<Position> rewind() {
++        return rewind(false);
++    }
++
++    List<Position> rewind(boolean preserveOpeningQuest) {
+         if (this.questManager == null) {
+             this.questManager = getOwner().getQuestManager();
+         }
+@@ -272,7 +276,15 @@ public class GameMainQuest {
+                         .max(Comparator.comparingInt(a -> a.getQuestData().getOrder()))
+                         .orElse(null);
+ 
+-        return rewindTo(rewindTarget != null ? rewindTarget : highestActiveQuest, false);
++        var target = rewindTarget != null ? rewindTarget : highestActiveQuest;
++        if (preserveOpeningQuest
++                && getChildQuests().values().stream()
++                        .filter(q -> q.getQuestData() != null)
++                        .noneMatch(q -> q.getQuestData().getOrder() < target.getQuestData().getOrder())) {
++            // The first prologue child starts once. Rewinding it would replay its begin actions.
++            return null;
++        }
++        return rewindTo(target, false);
+     }
+ 
+     public boolean hasRewindPosition(int subId, List<Position> posAndRot) {
+diff --git a/src/main/java/emu/grasscutter/game/quest/GameQuest.java b/src/main/java/emu/grasscutter/game/quest/GameQuest.java
+index 63cc1c6..93a7d20 100644
+--- a/src/main/java/emu/grasscutter/game/quest/GameQuest.java
++++ b/src/main/java/emu/grasscutter/game/quest/GameQuest.java
+@@ -300,9 +300,6 @@ public class GameQuest {
+                         });
+         boolean didRewind = clearProgress(notifyDelete);
+         // Only re-start if the quest actually had progress to clear.
+-        // If it was already UNSTARTED (brand-new quest just added this session),
+-        // clearProgress() returns false and calling start() here would fire beginExec
+-        // a second time, causing the beginning cutscene to play twice.
+         if (didRewind) {
+             this.start();
+         }
 diff --git a/src/main/java/emu/grasscutter/game/quest/QuestManager.java b/src/main/java/emu/grasscutter/game/quest/QuestManager.java
-index a8e4228..096da66 100644
+index a8e4228..7c84896 100644
 --- a/src/main/java/emu/grasscutter/game/quest/QuestManager.java
 +++ b/src/main/java/emu/grasscutter/game/quest/QuestManager.java
-@@ -160,6 +160,150 @@ public final class QuestManager extends BasePlayerManager {
+@@ -29,6 +29,8 @@ public final class QuestManager extends BasePlayerManager {
+     @Getter private Int2ObjectMap<int[]> acceptProgressLists;
+     @Getter private final List<Integer> loggedQuests;
+ 
++    private static final int PROLOGUE_MAIN_QUEST_ID = 351;
++
+     private long lastHourCheck = 0;
+     private long lastDayCheck = 0;
+ 	private static final int BROKEN_HIDDEN_PLOT_QUEST_ID = 7101702;
+@@ -160,6 +162,150 @@ public final class QuestManager extends BasePlayerManager {
          this.sendGivingRecords();
      }
  
@@ -3045,7 +3321,27 @@ index a8e4228..096da66 100644
      /**
       * @return Serialized giving records to be used in a packet.
       */
-@@ -676,7 +820,15 @@ public final class QuestManager extends BasePlayerManager {
+@@ -226,17 +372,14 @@ public final class QuestManager extends BasePlayerManager {
+         if (this.isQuestingEnabled()) {
+             // If this is a brand new account with no quests, initialize the prologue
+             if (this.getMainQuests().isEmpty()) {
+-                this.startMainQuest(351);
++                this.startMainQuest(PROLOGUE_MAIN_QUEST_ID);
+             }
+             this.sendGivingRecords();
+         }
+ 
+         List<GameMainQuest> activeQuests = getActiveMainQuests();
+-        List<GameQuest> activeSubs = new ArrayList<>(activeQuests.size());
+         for (GameMainQuest quest : activeQuests) {
+-            List<Position> rewindPos = quest.rewind();
+-
+-            var activeQuest = quest.getActiveQuests();
++            List<Position> rewindPos = quest.rewind(quest.getParentQuestId() == PROLOGUE_MAIN_QUEST_ID);
+ 
+             if (rewindPos != null) {
+                 getPlayer().getPosition().set(rewindPos.get(0));
+@@ -676,7 +819,15 @@ public final class QuestManager extends BasePlayerManager {
                  QuestData questConfig = GameData.getQuestDataMap().get(quest.getSubQuestId());
  
                  if (questConfig == null) {
@@ -3306,6 +3602,85 @@ index d2f5899..d7d12e6 100644
  							"[IcewindSuiteFallback] Started {}: state={}, spawnedMonsterIds={}, level={}, pos={}",
  							newState == 6801804 ? "Dirge of Coppelia" : "Nemesis of Coppelius",
  							newState,
+diff --git a/src/main/java/emu/grasscutter/game/world/Scene.java b/src/main/java/emu/grasscutter/game/world/Scene.java
+index 13cf392..621b114 100644
+--- a/src/main/java/emu/grasscutter/game/world/Scene.java
++++ b/src/main/java/emu/grasscutter/game/world/Scene.java
+@@ -15,6 +15,7 @@ import emu.grasscutter.data.server.Grid;
+ import emu.grasscutter.game.avatar.Avatar;
+ import emu.grasscutter.game.dungeons.DungeonManager;
+ import emu.grasscutter.game.dungeons.DungeonSettleListener;
++import emu.grasscutter.game.dungeons.challenge.FatherChallenge;
+ import emu.grasscutter.game.dungeons.challenge.WorldChallenge;
+ import emu.grasscutter.game.dungeons.enums.DungeonPassConditionType;
+ import emu.grasscutter.game.entity.*;
+@@ -41,6 +42,7 @@ import emu.grasscutter.scripts.constants.EventType;
+ import emu.grasscutter.scripts.constants.ScriptGadgetState;
+ import emu.grasscutter.scripts.data.SceneBlock;
+ import emu.grasscutter.scripts.data.SceneGroup;
++import emu.grasscutter.scripts.data.SceneTrigger;
+ import emu.grasscutter.scripts.data.ScriptArgs;
+ import emu.grasscutter.server.event.entity.EntityCreationEvent;
+ import emu.grasscutter.server.event.player.PlayerTeleportEvent;
+@@ -82,6 +84,30 @@ public class Scene {
+     @Getter @Setter private boolean dontDestroyWhenEmpty;
+     @Getter private final SceneScriptManager scriptManager;
+     @Getter @Setter private WorldChallenge challenge;
++
++    // Overworld father/child challenges (ScriptLib CreateFatherChallenge/AttachChildChallenge/...),
++    // keyed by (groupId, challengeIndex). Kept SEPARATE from the legacy single `challenge` above so
++    // domains / Spiral Abyss / tower, which use getChallenge()/setChallenge(), are never affected.
++    @Getter private final Map<Long, FatherChallenge> fatherChallenges = new ConcurrentHashMap<>();
++
++    public static long fatherChallengeKey(int groupId, int index) {
++        return (((long) groupId) << 32) | (index & 0xFFFFFFFFL);
++    }
++
++    public void onChallengeMonsterDeath(EntityMonster monster) {
++        if (this.fatherChallenges.isEmpty()) return;
++        this.fatherChallenges.values().forEach(fc -> fc.onMonsterDeath(monster));
++    }
++
++    public void onChallengeGadgetDeath(EntityGadget gadget) {
++        if (this.fatherChallenges.isEmpty()) return;
++        this.fatherChallenges.values().forEach(fc -> fc.onGadgetDeath(gadget));
++    }
++
++    public void onChallengeGroupTriggerDeath(SceneTrigger trigger) {
++        if (this.fatherChallenges.isEmpty()) return;
++        this.fatherChallenges.values().forEach(fc -> fc.onGroupTriggerDeath(trigger));
++    }
+     @Getter private List<DungeonSettleListener> dungeonSettleListeners;
+     @Getter @Setter private int prevScene;
+     @Getter @Setter private int prevScenePoint;
+@@ -1254,6 +1280,10 @@ public class Scene {
+         if (challenge != null) {
+             challenge.onCheckTimeOut();
+         }
++        if (!this.fatherChallenges.isEmpty()) {
++            this.fatherChallenges.values().forEach(FatherChallenge::tick);
++            this.fatherChallenges.values().removeIf(FatherChallenge::isFinished);
++        }
+ 
+         var sceneTime = getSceneTimeSeconds();
+ 
+@@ -2122,6 +2152,16 @@ public class Scene {
+         if (challenge != null && group.id == challenge.getGroup().id) {
+             challenge.fail();
+         }
++        this.fatherChallenges
++                .values()
++                .removeIf(
++                        fc -> {
++                            if (fc.getGroupId() == group.id) {
++                                fc.finish(false);
++                                return true;
++                            }
++                            return false;
++                        });
+ 
+         scriptManager.getLoadedGroupSetPerBlock().get(block.id).remove(group);
+         this.loadedGroups.remove(group);
 diff --git a/src/main/java/emu/grasscutter/net/packet/BasePacket.java b/src/main/java/emu/grasscutter/net/packet/BasePacket.java
 index bc65ae1..22b5ad8 100644
 --- a/src/main/java/emu/grasscutter/net/packet/BasePacket.java
@@ -3505,7 +3880,7 @@ index 0000000..959c8f8
 +    private WireRemap() {}
 +}
 diff --git a/src/main/java/emu/grasscutter/scripts/SceneScriptManager.java b/src/main/java/emu/grasscutter/scripts/SceneScriptManager.java
-index e6faf48..bc8b7f3 100644
+index e6faf48..ffa7fc0 100644
 --- a/src/main/java/emu/grasscutter/scripts/SceneScriptManager.java
 +++ b/src/main/java/emu/grasscutter/scripts/SceneScriptManager.java
 @@ -751,9 +751,13 @@ public class SceneScriptManager {
@@ -3523,11 +3898,46 @@ index e6faf48..bc8b7f3 100644
                                              || !groupInstance.getDeadEntities().contains(m.config_id));
                          })
                  .map(g -> createGadget(group.id, group.block_id, g, groupInstance.getCachedGadgetState(g)))
+@@ -1017,6 +1021,7 @@ public class SceneScriptManager {
+         if (activeChallenge != null) {
+             activeChallenge.onGroupTriggerDeath(trigger);
+         }
++        scene.onChallengeGroupTriggerDeath(trigger);
+ 
+         if (trigger.getEvent() == EventType.EVENT_ENTER_REGION) {
+             var region =
+@@ -1026,12 +1031,11 @@ public class SceneScriptManager {
+                             .get(0);
+             this.getScene().getPlayers().forEach(p -> p.onEnterRegion(region.getMetaRegion()));
+         } else if (trigger.getEvent() == EventType.EVENT_LEAVE_REGION) {
+-            var region =
+-                    this.regions.values().stream()
+-                            .filter(p -> p.getConfigId() == params.param1)
+-                            .toList()
+-                            .get(0);
+-            this.getScene().getPlayers().forEach(p -> p.onLeaveRegion(region.getMetaRegion()));
++            // The trigger action or challenge cleanup may have removed the source region.
++            var region = this.getRegionById(params.source_eid);
++            if (region != null) {
++                this.getScene().getPlayers().forEach(p -> p.onLeaveRegion(region.getMetaRegion()));
++            }
+         }
+ 
+         if (trigger.getEvent() == EVENT_TIMER_EVENT) {
 diff --git a/src/main/java/emu/grasscutter/scripts/ScriptLib.java b/src/main/java/emu/grasscutter/scripts/ScriptLib.java
-index e7acbae..51caaf3 100644
+index e7acbae..ba39ee2 100644
 --- a/src/main/java/emu/grasscutter/scripts/ScriptLib.java
 +++ b/src/main/java/emu/grasscutter/scripts/ScriptLib.java
-@@ -95,7 +95,9 @@ public class ScriptLib {
+@@ -4,6 +4,8 @@ import emu.grasscutter.Grasscutter;
+ import emu.grasscutter.data.GameData;
+ import emu.grasscutter.game.activity.ActivityManager;
+ import emu.grasscutter.game.dungeons.challenge.DungeonChallenge;
++import emu.grasscutter.game.dungeons.challenge.FatherChallenge;
++import emu.grasscutter.game.dungeons.challenge.WorldChallenge;
+ import emu.grasscutter.game.dungeons.challenge.enums.FatherChallengeProperty;
+ import emu.grasscutter.game.dungeons.challenge.factory.ChallengeFactory;
+ import emu.grasscutter.game.entity.*;
+@@ -95,7 +97,9 @@ public class ScriptLib {
      }
  
      public Optional<SceneGroup> getCurrentGroup() {
@@ -3538,7 +3948,7 @@ index e7acbae..51caaf3 100644
      }
  
      public void removeCurrentGroup() {
-@@ -111,7 +113,22 @@ public class ScriptLib {
+@@ -111,7 +115,22 @@ public class ScriptLib {
      }
  
      public Optional<GameEntity> getCurrentEntity() {
@@ -3562,7 +3972,7 @@ index e7acbae..51caaf3 100644
      }
  
      private GameEntity createGadget(int configId, SceneGroup group) {
-@@ -189,7 +206,7 @@ public class ScriptLib {
+@@ -189,7 +208,7 @@ public class ScriptLib {
      }
  
      public int ActivateDungeonCheckPoint(int var1) {
@@ -3571,7 +3981,7 @@ index e7acbae..51caaf3 100644
  
          var dungeonManager = getSceneScriptManager().getScene().getDungeonManager();
          if (dungeonManager == null) {
-@@ -244,7 +261,7 @@ public class ScriptLib {
+@@ -244,7 +263,7 @@ public class ScriptLib {
      }
  
      public int AddBlossomScheduleProgressByGroupId(int groupId) {
@@ -3580,7 +3990,7 @@ index e7acbae..51caaf3 100644
  
          return 0;
      }
-@@ -266,7 +283,7 @@ public class ScriptLib {
+@@ -266,7 +285,7 @@ public class ScriptLib {
      }
  
      public int AddPlayerGroupVisionType(int[] uids, int[] var2) {
@@ -3589,14 +3999,16 @@ index e7acbae..51caaf3 100644
  
          return 0;
      }
-@@ -289,19 +306,19 @@ public class ScriptLib {
+@@ -288,21 +307,48 @@ public class ScriptLib {
+         return 0;
      }
  
-     public int AddTeamEntityGlobalFloatValue(int[] sceneUidList, String var2, int var3) {
+-    public int AddTeamEntityGlobalFloatValue(int[] sceneUidList, String var2, int var3) {
 -        logger.warn("[LUA] Call unimplemented AddTeamEntityGlobalFloatValue with {} {} {}", sceneUidList, var2, var3);
-+        logger.debug("[LUA] Call unimplemented AddTeamEntityGlobalFloatValue with {} {} {}", sceneUidList, var2, var3);
- 
-         return 0;
+-
+-        return 0;
++    public int AddTeamEntityGlobalFloatValue(int[] sceneUidList, String key, int value) {
++        return setTeamGlobalValue(sceneUidList, key, value, true);
      }
  
      public int AssignPlayerShowTemplateReminder(int var1, LuaTable var2) {
@@ -3606,13 +4018,45 @@ index e7acbae..51caaf3 100644
          return 0;
      }
  
-     public int AttachChildChallenge(int var1, int var2, int var3, int[] var4, LuaTable var5, LuaTable var6) {
+-    public int AttachChildChallenge(int var1, int var2, int var3, int[] var4, LuaTable var5, LuaTable var6) {
 -        logger.warn("[LUA] Call unimplemented AttachChildChallenge with {} {} {} {} {} {}", var1, var2, var3, var4, var5, var6);
-+        logger.debug("[LUA] Call unimplemented AttachChildChallenge with {} {} {} {} {} {}", var1, var2, var3, var4, var5, var6);
- 
+-
++    public int AttachChildChallenge(
++            int fatherIndex, int childIndex, int childChallengeId, int[] params, LuaTable uidList, LuaTable goalTable) {
++        var manager = sceneScriptManager.getIfExists();
++        var group = currentGroup.getIfExists();
++        if (manager == null || group == null) {
++            return 1;
++        }
++        var scene = manager.getScene();
++        var fatherChallenge =
++                scene.getFatherChallenges().get(Scene.fatherChallengeKey(group.id, fatherIndex));
++        if (fatherChallenge == null) {
++            return 2;
++        }
++        // An unknown challenge-data id would NPE inside the factory; skip it.
++        if (GameData.getDungeonChallengeConfigDataMap().get(childChallengeId) == null) {
++            return 3;
++        }
++        int p3 = params != null && params.length > 0 ? params[0] : 0;
++        int p4 = params != null && params.length > 1 ? params[1] : 0;
++        int p5 = params != null && params.length > 2 ? params[2] : 0;
++        int p6 = params != null && params.length > 3 ? params[3] : 0;
++        var child = ChallengeFactory.getChallenge(childIndex, childChallengeId, p3, p4, p5, p6, scene, group);
++        // First slice: only factory-supported child types (kill-count etc.) that resolved a real
++        // group are usable; a null/mismatched group means the param layout is not this type -> skip.
++        if (child == null || child.getGroup() == null) {
++            logger.debug(
++                    "[LUA] AttachChildChallenge: child {} not buildable (params {}), skipped",
++                    childChallengeId,
++                    Arrays.toString(params));
++            return 4;
++        }
++        fatherChallenge.attachChild(childIndex, child);
          return 0;
      }
-@@ -318,7 +335,7 @@ public class ScriptLib {
+ 
+@@ -318,7 +364,7 @@ public class ScriptLib {
      }
  
      public int BeginCameraSceneLook(LuaTable sceneLookParams) {
@@ -3621,7 +4065,7 @@ index e7acbae..51caaf3 100644
  
          return 0;
      }
-@@ -384,7 +401,7 @@ public class ScriptLib {
+@@ -384,7 +430,7 @@ public class ScriptLib {
      }
  
      public int ChangeToTargetLevelTag(int var1) {
@@ -3630,7 +4074,7 @@ index e7acbae..51caaf3 100644
          return 0;
      }
  
-@@ -409,19 +426,19 @@ public class ScriptLib {
+@@ -409,19 +455,19 @@ public class ScriptLib {
      }
  
      public int ClearPlayerEyePoint(int var1) {
@@ -3653,7 +4097,7 @@ index e7acbae..51caaf3 100644
  
          var group = currentGroup.getIfExists();
          if (group == null) {
-@@ -433,13 +450,13 @@ public class ScriptLib {
+@@ -433,14 +479,30 @@ public class ScriptLib {
      }
  
      public int CreateEffigyChallengeMonster(int var1, int[] var2) {
@@ -3663,13 +4107,32 @@ index e7acbae..51caaf3 100644
          return 0;
      }
  
-     public int CreateFatherChallenge(int var1, int var2, int var3, LuaTable var4) {
+-    public int CreateFatherChallenge(int var1, int var2, int var3, LuaTable var4) {
 -        logger.warn("[LUA] Call unimplemented CreateFatherChallenge with {} {} {} {}", var1, var2, var3, var4);
-+        logger.debug("[LUA] Call unimplemented CreateFatherChallenge with {} {} {} {}", var1, var2, var3, var4);
- 
+-
++    public int CreateFatherChallenge(int fatherIndex, int challengeId, int timeLimit, LuaTable goalTable) {
++        var manager = sceneScriptManager.getIfExists();
++        var group = currentGroup.getIfExists();
++        if (manager == null || group == null) {
++            return 1;
++        }
++        int success = goalTable == null ? 0 : goalTable.get("success").optint(0);
++        var scene = manager.getScene();
++        long key = Scene.fatherChallengeKey(group.id, fatherIndex);
++        var stale = scene.getFatherChallenges().remove(key);
++        if (stale != null) {
++            stale.finish(false);
++        }
++        // Father = a timer WorldChallenge with no triggers; its goal is the number of completed
++        // child challenges. paramList carries (success, timeLimit) for the begin packet.
++        var father =
++                new WorldChallenge(
++                        scene, group, challengeId, fatherIndex, List.of(success, timeLimit), timeLimit, success, List.of());
++        scene.getFatherChallenges().put(key, new FatherChallenge(father, success, group.id));
          return 0;
      }
-@@ -482,13 +499,13 @@ public class ScriptLib {
+ 
+@@ -482,13 +544,13 @@ public class ScriptLib {
      }
  
      public int CreateMonsterFaceAvatar(LuaTable var1) {
@@ -3685,7 +4148,7 @@ index e7acbae..51caaf3 100644
  
          return 0;
      }
-@@ -551,31 +568,31 @@ public class ScriptLib {
+@@ -551,31 +613,31 @@ public class ScriptLib {
      }
  
      public int EnterWeatherArea(int var1) {
@@ -3722,7 +4185,7 @@ index e7acbae..51caaf3 100644
  
          return 0;
      }
-@@ -594,7 +611,7 @@ public class ScriptLib {
+@@ -594,7 +656,7 @@ public class ScriptLib {
      }
  
      public int GetAvatarEntityIdByUid(int uid) {
@@ -3731,7 +4194,7 @@ index e7acbae..51caaf3 100644
  
          var entity = getSceneScriptManager().getScene().getEntities().values().stream()
                  .filter(e -> e instanceof EntityAvatar && ((EntityAvatar) e).getPlayer().getUid() == uid)
-@@ -603,7 +620,7 @@ public class ScriptLib {
+@@ -603,7 +665,7 @@ public class ScriptLib {
      }
  
      public int GetChannellerSlabLoopDungeonLimitTime() {
@@ -3740,7 +4203,7 @@ index e7acbae..51caaf3 100644
  
          return 0;
      }
-@@ -623,13 +640,13 @@ public class ScriptLib {
+@@ -623,13 +685,13 @@ public class ScriptLib {
      }
  
      public int GetEffigyChallengeMonsterLevel() {
@@ -3756,7 +4219,7 @@ index e7acbae..51caaf3 100644
  
          var entity = getSceneScriptManager().getScene().getEntityByConfigId(configId, getCurrentGroup().get().id);
          return entity != null ? entity.getId() : 0;
-@@ -769,13 +786,13 @@ public class ScriptLib {
+@@ -769,13 +831,13 @@ public class ScriptLib {
      }
  
      public int GetHuntingMonsterExtraSuiteIndexVec() {
@@ -3772,7 +4235,7 @@ index e7acbae..51caaf3 100644
  
          return 0;
      }
-@@ -790,12 +807,12 @@ public class ScriptLib {
+@@ -790,12 +852,12 @@ public class ScriptLib {
      }
  
      public int[] GetOpeningDungeonListByRosterId(int var1) {
@@ -3787,7 +4250,7 @@ index e7acbae..51caaf3 100644
  
          var entity = getSceneScriptManager().getScene().getEntityById(entityId);
          return posToLua(entity != null ? entity.getPosition() : null);
-@@ -842,7 +859,7 @@ public class ScriptLib {
+@@ -842,7 +904,7 @@ public class ScriptLib {
      }
  
      public LuaTable GetSceneUidList() {
@@ -3796,7 +4259,7 @@ index e7acbae..51caaf3 100644
  
          var scriptManager = sceneScriptManager.getIfExists();
          if (scriptManager == null) {
-@@ -857,7 +874,7 @@ public class ScriptLib {
+@@ -857,7 +919,7 @@ public class ScriptLib {
      }
  
      public long GetServerTime() {
@@ -3805,7 +4268,7 @@ index e7acbae..51caaf3 100644
  
          return new Date().getTime();
      }
-@@ -885,7 +902,7 @@ public class ScriptLib {
+@@ -885,7 +947,7 @@ public class ScriptLib {
  
      public int InitTimeAxis(String identifier, int[] delays, boolean shouldLoop) {
          if (this.getCurrentGroup().isEmpty()) {
@@ -3814,7 +4277,7 @@ index e7acbae..51caaf3 100644
              return 0;
          }
  
-@@ -903,7 +920,7 @@ public class ScriptLib {
+@@ -903,7 +965,7 @@ public class ScriptLib {
      }
  
      public boolean IsPlayerAllAvatarDie(int sceneUid) {
@@ -3823,7 +4286,7 @@ index e7acbae..51caaf3 100644
          var playerEntities = getSceneScriptManager().getScene().getEntities().values().stream().filter(e -> e.getEntityType() == EntityType.Avatar).toList();
          for (GameEntity p : playerEntities) {
              var player = (EntityAvatar) p;
-@@ -964,51 +981,51 @@ public class ScriptLib {
+@@ -964,51 +1026,51 @@ public class ScriptLib {
      }
  
      public int MarkPlayerAction(int var1, int var2, int var3) {
@@ -3883,7 +4346,7 @@ index e7acbae..51caaf3 100644
  
          return 0;
      }
-@@ -1022,19 +1039,19 @@ public class ScriptLib {
+@@ -1022,19 +1084,19 @@ public class ScriptLib {
  	}
  
      public int RefreshBlossomDropRewardByGroupId(int groupId) {
@@ -3906,7 +4369,7 @@ index e7acbae..51caaf3 100644
  
          int groupId = table.get("group_id").toint();
          int suite = table.get("suite").toint();
-@@ -1048,7 +1065,7 @@ public class ScriptLib {
+@@ -1048,7 +1110,7 @@ public class ScriptLib {
      }
  
      public int RefreshHuntingClueGroup() {
@@ -3915,7 +4378,7 @@ index e7acbae..51caaf3 100644
  
          return 0;
      }
-@@ -1078,7 +1095,7 @@ public class ScriptLib {
+@@ -1078,7 +1140,7 @@ public class ScriptLib {
      }
  
      public int RevokePlayerShowTemplateReminder(int var1, LuaValue var2) {
@@ -3924,7 +4387,7 @@ index e7acbae..51caaf3 100644
  
          return 0;
      }
-@@ -1098,13 +1115,13 @@ public class ScriptLib {
+@@ -1098,13 +1160,13 @@ public class ScriptLib {
      }
  
      public int sendCloseCommonTipsToClient() {
@@ -3940,7 +4403,7 @@ index e7acbae..51caaf3 100644
  
          return 0;
      }
-@@ -1116,7 +1133,7 @@ public class ScriptLib {
+@@ -1116,7 +1178,7 @@ public class ScriptLib {
      }
  
      public int SetBlossomScheduleStateByGroupId(int groupId, int scene) {
@@ -3949,7 +4412,7 @@ index e7acbae..51caaf3 100644
  
          return 0;
      }
-@@ -1144,7 +1161,7 @@ public class ScriptLib {
+@@ -1144,7 +1206,7 @@ public class ScriptLib {
      }
  
      public int SetEnvironmentEffectState(int var1, String var2, int[] var3, int[] var4) {
@@ -3958,7 +4421,7 @@ index e7acbae..51caaf3 100644
          return 0;
      }
  
-@@ -1195,7 +1212,7 @@ public class ScriptLib {
+@@ -1195,7 +1257,7 @@ public class ScriptLib {
  	}
  
      public int SetGroupReplaceable(int groupId, boolean value) {
@@ -3967,7 +4430,7 @@ index e7acbae..51caaf3 100644
          var group = getSceneScriptManager().getGroupById(groupId);
          if (group != null && group.is_replaceable != null) {
              group.is_replaceable.value = value;
-@@ -1224,7 +1241,7 @@ public class ScriptLib {
+@@ -1224,7 +1286,7 @@ public class ScriptLib {
      }
  
      public int SetHandballGalleryBallPosAndRot(int galleryId, LuaTable position, LuaTable rotation) {
@@ -3976,7 +4439,7 @@ index e7acbae..51caaf3 100644
  
          return 0;
      }
-@@ -1246,7 +1263,7 @@ public class ScriptLib {
+@@ -1246,7 +1308,7 @@ public class ScriptLib {
      }
  
      public int SetPlatformPointArray(int entityConfigId, int pointArrayId, int[] var3, LuaTable var4) {
@@ -3985,7 +4448,7 @@ index e7acbae..51caaf3 100644
  
          val entity = getSceneScriptManager().getScene().getEntityByConfigId(entityConfigId, getCurrentGroup().get().id);
          if (entity == null) {
-@@ -1310,19 +1327,19 @@ public class ScriptLib {
+@@ -1310,20 +1372,42 @@ public class ScriptLib {
      }
  
      public int SetPlayerInteractOption(String var1) {
@@ -3995,20 +4458,47 @@ index e7acbae..51caaf3 100644
          return 0;
      }
  
-     public int SetTeamEntityGlobalFloatValue(int[] sceneUidList, String var2, int var3) {
+-    public int SetTeamEntityGlobalFloatValue(int[] sceneUidList, String var2, int var3) {
 -        logger.warn("[LUA] Call unimplemented SetTeamEntityGlobalFloatValue with {} {} {}", sceneUidList, var2, var3);
-+        logger.debug("[LUA] Call unimplemented SetTeamEntityGlobalFloatValue with {} {} {}", sceneUidList, var2, var3);
- 
-         return 0;
+-
+-        return 0;
++    public int SetTeamEntityGlobalFloatValue(int[] sceneUidList, String key, int value) {
++        return setTeamGlobalValue(sceneUidList, key, value, false);
      }
  
-     public int SetTeamServerGlobalValue(int sceneUid, String var2, int var3) {
+-    public int SetTeamServerGlobalValue(int sceneUid, String var2, int var3) {
 -        logger.warn("[LUA] Call unimplemented SetTeamServerGlobalValue with {} {} {}", sceneUid, var2, var3);
-+        logger.debug("[LUA] Call unimplemented SetTeamServerGlobalValue with {} {} {}", sceneUid, var2, var3);
++    public int SetTeamServerGlobalValue(int sceneUid, String key, int value) {
++        return setTeamGlobalValue(new int[] {sceneUid}, key, value, false);
++    }
  
++    // Shared helper for the team/server global-value script calls (SGV_* ability flags, _CD_Type,
++    // etc.): store a named value on each listed player team (avatar) entity and notify clients so
++    // ability/gadget logic that reads the global value stays in sync. add=true accumulates.
++    private int setTeamGlobalValue(int[] uids, String key, int value, boolean add) {
++        var scriptManager = sceneScriptManager.getIfExists();
++        if (scriptManager == null || key == null || uids == null) {
++            return 1;
++        }
++        var scene = scriptManager.getScene();
++        for (int uid : uids) {
++            var player = scene.getPlayers().stream().filter(p -> p.getUid() == uid).findFirst().orElse(null);
++            if (player == null) {
++                continue;
++            }
++            var entity = player.getTeamManager().getCurrentAvatarEntity();
++            if (entity == null) {
++                continue;
++            }
++            float current = add ? entity.getGlobalAbilityValues().getOrDefault(key, 0f) : 0f;
++            float newValue = current + value;
++            entity.getGlobalAbilityValues().put(key, newValue);
++            scene.broadcastPacket(new PacketServerGlobalValueChangeNotify(entity, key, newValue));
++        }
          return 0;
      }
-@@ -1393,7 +1410,7 @@ public class ScriptLib {
+ 
+@@ -1393,7 +1477,7 @@ public class ScriptLib {
      }
  
      public int ShowClientGuide(String guideName) {
@@ -4017,7 +4507,7 @@ index e7acbae..51caaf3 100644
          if (GameData.getGuideTriggerDataStringMap().get(guideName) != null) {
  
              return 1;
-@@ -1409,25 +1426,25 @@ public class ScriptLib {
+@@ -1409,25 +1493,34 @@ public class ScriptLib {
      }
  
      public int ShowReminderRadius(int var1, LuaTable var2, int var3) {
@@ -4027,10 +4517,21 @@ index e7acbae..51caaf3 100644
          return 0;
      }
  
-     public int StartFatherChallenge(int var1) {
+-    public int StartFatherChallenge(int var1) {
 -        logger.warn("[LUA] Call unimplemented StartFatherChallenge with {}", var1);
-+        logger.debug("[LUA] Call unimplemented StartFatherChallenge with {}", var1);
- 
+-
++    public int StartFatherChallenge(int fatherIndex) {
++        var manager = sceneScriptManager.getIfExists();
++        var group = currentGroup.getIfExists();
++        if (manager == null || group == null) {
++            return 1;
++        }
++        var fatherChallenge =
++                manager.getScene().getFatherChallenges().get(Scene.fatherChallengeKey(group.id, fatherIndex));
++        if (fatherChallenge == null) {
++            return 2;
++        }
++        fatherChallenge.start();
          return 0;
      }
  
@@ -4047,7 +4548,7 @@ index e7acbae..51caaf3 100644
  
          return 0;
      }
-@@ -1443,19 +1460,19 @@ public class ScriptLib {
+@@ -1443,19 +1536,30 @@ public class ScriptLib {
      }
  
      public int StartSealBattle(int gadgetId, LuaTable var2) {
@@ -4057,10 +4558,23 @@ index e7acbae..51caaf3 100644
          return 0;
      }
  
-     public int StopChallenge(int var1, int var2) {
+-    public int StopChallenge(int var1, int var2) {
 -        logger.warn("[LUA] Call unimplemented StopChallenge with {} {}", var1, var2);
-+        logger.debug("[LUA] Call unimplemented StopChallenge with {} {}", var1, var2);
- 
+-
++    public int StopChallenge(int challengeIndex, int result) {
++        var manager = sceneScriptManager.getIfExists();
++        var group = currentGroup.getIfExists();
++        if (manager == null || group == null) {
++            return 1;
++        }
++        var fatherChallenge =
++                manager
++                        .getScene()
++                        .getFatherChallenges()
++                        .remove(Scene.fatherChallengeKey(group.id, challengeIndex));
++        if (fatherChallenge != null) {
++            fatherChallenge.finish(result == 1);
++        }
          return 0;
      }
  
@@ -4070,7 +4584,7 @@ index e7acbae..51caaf3 100644
  
          return 0;
      }
-@@ -1471,7 +1488,7 @@ public class ScriptLib {
+@@ -1471,7 +1575,7 @@ public class ScriptLib {
      }
  
      public int TowerCountTimeStatus(int isDone, int var2) {
@@ -4079,7 +4593,7 @@ index e7acbae..51caaf3 100644
  
          return 0;
      }
-@@ -1489,7 +1506,7 @@ public class ScriptLib {
+@@ -1489,7 +1593,7 @@ public class ScriptLib {
      }
  
      public int TransPlayerToPos(LuaTable var1) {
@@ -4088,7 +4602,7 @@ index e7acbae..51caaf3 100644
  
          var targetsTable = var1.get("uid_list");
          var pos = var1.get("pos");
-@@ -1527,7 +1544,7 @@ public class ScriptLib {
+@@ -1527,7 +1631,7 @@ public class ScriptLib {
      }
  
      public int TryReallocateEntityAuthority(int uid, int endConfig, int var3) {
@@ -4097,7 +4611,7 @@ index e7acbae..51caaf3 100644
  
          return 0;
      }
-@@ -1536,10 +1553,13 @@ public class ScriptLib {
+@@ -1536,10 +1640,13 @@ public class ScriptLib {
  
          logger.debug("[LUA] Call UnfreezeGroupLimit with {}", dungeonEntryId);
  
@@ -4115,7 +4629,7 @@ index e7acbae..51caaf3 100644
  
          return 0;
      }
-@@ -1581,7 +1601,7 @@ public class ScriptLib {
+@@ -1581,7 +1688,7 @@ public class ScriptLib {
      }
  
      public int UnlockFloatSignal(int groupId, int gadgetSignalId) {
@@ -4124,7 +4638,7 @@ index e7acbae..51caaf3 100644
  
          return 0;
      }
-@@ -1593,30 +1613,30 @@ public class ScriptLib {
+@@ -1593,30 +1700,30 @@ public class ScriptLib {
      }
  
      public int UpdatePlayerGalleryScore(int galleryId, LuaTable var2) {
@@ -4160,7 +4674,7 @@ index e7acbae..51caaf3 100644
  
          return 0;
      }
-@@ -1632,7 +1652,7 @@ public class ScriptLib {
+@@ -1632,7 +1739,7 @@ public class ScriptLib {
      }
  
      public int GetSeaLampActivityPhase() {
@@ -5064,6 +5578,56 @@ index b946589..f2b4028 100644
 +                        .build();
  
          this.setData(proto);
+     }
+diff --git a/src/main/java/emu/grasscutter/server/packet/send/PacketDungeonEntryInfoRsp.java b/src/main/java/emu/grasscutter/server/packet/send/PacketDungeonEntryInfoRsp.java
+index 335bf76..a19b6bf 100644
+--- a/src/main/java/emu/grasscutter/server/packet/send/PacketDungeonEntryInfoRsp.java
++++ b/src/main/java/emu/grasscutter/server/packet/send/PacketDungeonEntryInfoRsp.java
+@@ -9,19 +9,7 @@ import java.util.*;
+ public class PacketDungeonEntryInfoRsp extends BasePacket {
+ 
+     public PacketDungeonEntryInfoRsp(PointData pointData) {
+-        super(PacketOpcodes.DungeonEntryInfoRsp);
+-
+-        DungeonEntryInfoRsp.Builder proto =
+-                DungeonEntryInfoRsp.newBuilder().setPointId(pointData.getId());
+-
+-        if (pointData.getDungeonIds() != null) {
+-            for (int dungeonId : pointData.getDungeonIds()) {
+-                DungeonEntryInfo info = DungeonEntryInfo.newBuilder().setDungeonId(dungeonId).build();
+-                proto.addDungeonEntryList(info);
+-            }
+-        }
+-
+-        this.setData(proto);
++        this(pointData, List.of());
+     }
+ 
+     /**
+@@ -35,16 +23,17 @@ public class PacketDungeonEntryInfoRsp extends BasePacket {
+ 
+         var packet = DungeonEntryInfoRsp.newBuilder().setPointId(pointData.getId());
+ 
+-        // Add dungeon IDs from the point data.
++        var dungeonIds = new LinkedHashSet<Integer>();
+         if (pointData.getDungeonIds() != null) {
+-            Arrays.stream(pointData.getDungeonIds())
+-                    .forEach(
+-                            id -> packet.addDungeonEntryList(DungeonEntryInfo.newBuilder().setDungeonId(id)));
++            for (int id : pointData.getDungeonIds()) {
++                dungeonIds.add(id);
++            }
+         }
++        dungeonIds.addAll(additional);
+ 
+-        // Add additional dungeon IDs.
+-        additional.forEach(
+-                id -> packet.addDungeonEntryList(DungeonEntryInfo.newBuilder().setDungeonId(id)));
++        for (int id : dungeonIds) {
++            packet.addDungeonEntryList(DungeonEntryInfo.newBuilder().setDungeonId(id));
++        }
+ 
+         this.setData(packet);
      }
 diff --git a/src/main/java/emu/grasscutter/server/packet/send/PacketGadgetInteractRsp.java b/src/main/java/emu/grasscutter/server/packet/send/PacketGadgetInteractRsp.java
 index 9b80871..9bb9a24 100644
