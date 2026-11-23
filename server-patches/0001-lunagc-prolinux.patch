@@ -1236,6 +1236,29 @@ index e53703d..f524e04 100644
      public static class Account {
          public boolean autoCreate = false;
          public boolean EXPERIMENTAL_RealPassword = false;
+diff --git a/src/main/java/emu/grasscutter/data/GameData.java b/src/main/java/emu/grasscutter/data/GameData.java
+index d3c6839..5450f4b 100644
+--- a/src/main/java/emu/grasscutter/data/GameData.java
++++ b/src/main/java/emu/grasscutter/data/GameData.java
+@@ -33,6 +33,7 @@ import emu.grasscutter.data.excels.reliquary.ReliquarySetData;
+ import emu.grasscutter.data.excels.scene.*;
+ import emu.grasscutter.data.excels.tower.TowerFloorData;
+ import emu.grasscutter.data.excels.tower.TowerLevelData;
++import emu.grasscutter.data.excels.tower.TowerRewardData;
+ import emu.grasscutter.data.excels.tower.TowerScheduleData;
+ import emu.grasscutter.data.excels.trial.*;
+ import emu.grasscutter.data.excels.weapon.WeaponCurveData;
+@@ -493,6 +494,10 @@ public final class GameData {
+     private static final Int2ObjectMap<TowerLevelData> towerLevelDataMap =
+             new Int2ObjectOpenHashMap<>();
+ 
++    @Getter
++    private static final Int2ObjectMap<TowerRewardData> towerRewardDataMap =
++            new Int2ObjectOpenHashMap<>();
++
+     @Getter
+     private static final Int2ObjectMap<TowerScheduleData> towerScheduleDataMap =
+             new Int2ObjectOpenHashMap<>();
 diff --git a/src/main/java/emu/grasscutter/data/excels/giving/GivingData.java b/src/main/java/emu/grasscutter/data/excels/giving/GivingData.java
 index bd22eef..23a6f69 100644
 --- a/src/main/java/emu/grasscutter/data/excels/giving/GivingData.java
@@ -1248,6 +1271,51 @@ index bd22eef..23a6f69 100644
      private GiveType giveType;
  
      public enum GiveMethod {
+diff --git a/src/main/java/emu/grasscutter/data/excels/tower/TowerRewardData.java b/src/main/java/emu/grasscutter/data/excels/tower/TowerRewardData.java
+new file mode 100644
+index 0000000..30916a1
+--- /dev/null
++++ b/src/main/java/emu/grasscutter/data/excels/tower/TowerRewardData.java
+@@ -0,0 +1,27 @@
++package emu.grasscutter.data.excels.tower;
++
++import emu.grasscutter.data.*;
++import java.util.List;
++
++@ResourceType(name = "TowerRewardExcelConfigData.json")
++public class TowerRewardData extends GameResource {
++    private int rewardGroup;
++    private int floor;
++    private List<Integer> rewardIdRoom;
++
++    @Override
++    public int getId() {
++        return key(rewardGroup, floor);
++    }
++
++    public static int key(int rewardGroup, int floor) {
++        return (rewardGroup << 16) | floor;
++    }
++
++    public int getChamberRewardId(int chamber) {
++        if (rewardIdRoom == null || chamber < 1 || chamber > rewardIdRoom.size()) {
++            return 0;
++        }
++        return rewardIdRoom.get(chamber - 1);
++    }
++}
+diff --git a/src/main/java/emu/grasscutter/data/excels/tower/TowerScheduleData.java b/src/main/java/emu/grasscutter/data/excels/tower/TowerScheduleData.java
+index 4a05082..ec2ea47 100644
+--- a/src/main/java/emu/grasscutter/data/excels/tower/TowerScheduleData.java
++++ b/src/main/java/emu/grasscutter/data/excels/tower/TowerScheduleData.java
+@@ -6,6 +6,7 @@ import java.util.List;
+ @ResourceType(name = "TowerScheduleExcelConfigData.json")
+ public class TowerScheduleData extends GameResource {
+     private int scheduleId;
++    @lombok.Getter private int rewardGroup;
+     private List<Integer> entranceFloorId;
+     private List<ScheduleDetail> schedules;
+     private int monthlyLevelConfigId;
 diff --git a/src/main/java/emu/grasscutter/database/DatabaseHelper.java b/src/main/java/emu/grasscutter/database/DatabaseHelper.java
 index 9cc4d39..58087d4 100644
 --- a/src/main/java/emu/grasscutter/database/DatabaseHelper.java
@@ -1701,6 +1769,39 @@ index 27acc0b..3f22a45 100644
              scene.getPlayers().get(0).getTowerManager().onEnd();
          }
          ended = true;
+diff --git a/src/main/java/emu/grasscutter/game/dungeons/TowerDungeonSettleListener.java b/src/main/java/emu/grasscutter/game/dungeons/TowerDungeonSettleListener.java
+index c1891a0..cbf9168 100644
+--- a/src/main/java/emu/grasscutter/game/dungeons/TowerDungeonSettleListener.java
++++ b/src/main/java/emu/grasscutter/game/dungeons/TowerDungeonSettleListener.java
+@@ -3,7 +3,9 @@ package emu.grasscutter.game.dungeons;
+ import emu.grasscutter.game.dungeons.dungeon_results.BaseDungeonResult;
+ import emu.grasscutter.game.dungeons.dungeon_results.BaseDungeonResult.DungeonEndReason;
+ import emu.grasscutter.game.dungeons.dungeon_results.TowerResult;
++import emu.grasscutter.net.proto.ItemParamOuterClass.ItemParam;
+ import emu.grasscutter.server.packet.send.*;
++import java.util.List;
+ 
+ public class TowerDungeonSettleListener implements DungeonSettleListener {
+ 
+@@ -32,7 +34,9 @@ public class TowerDungeonSettleListener implements DungeonSettleListener {
+         var towerManager = players.get(0).getTowerManager();
+         var stars = towerManager.getCurLevelStars();
+ 
++        List<ItemParam> rewards = List.of();
+         if (endReason == DungeonEndReason.COMPLETED) {
++            rewards = towerManager.grantChamberReward();
+             // Update star record only when challenge completes successfully.
+             towerManager.notifyCurLevelRecordChangeWhenDone(stars);
+             scene.broadcastPacket(
+@@ -46,7 +50,7 @@ public class TowerDungeonSettleListener implements DungeonSettleListener {
+                 new DungeonEndStats(scene.getKilledMonsterCount(), finishedTime, 0, endReason);
+         var result =
+                 endReason == DungeonEndReason.COMPLETED
+-                        ? new TowerResult(dungeonData, dungeonStats, towerManager, challenge, stars)
++                        ? new TowerResult(dungeonData, dungeonStats, towerManager, challenge, stars, rewards)
+                         : new BaseDungeonResult(dungeonData, dungeonStats);
+ 
+         scene.broadcastPacket(new PacketDungeonSettleNotify(result));
 diff --git a/src/main/java/emu/grasscutter/game/dungeons/challenge/FatherChallenge.java b/src/main/java/emu/grasscutter/game/dungeons/challenge/FatherChallenge.java
 new file mode 100644
 index 0000000..b1b87bd
@@ -1851,6 +1952,56 @@ index a99bd23..eb0ecfa 100644
          var dungeonManager = scene.getDungeonManager();
          var towerManager = player.getTowerManager();
          if (dungeonManager != null && dungeonManager.isTowerDungeon() && towerManager != null) {
+diff --git a/src/main/java/emu/grasscutter/game/dungeons/dungeon_results/TowerResult.java b/src/main/java/emu/grasscutter/game/dungeons/dungeon_results/TowerResult.java
+index 48e6f1b..f7e679b 100644
+--- a/src/main/java/emu/grasscutter/game/dungeons/dungeon_results/TowerResult.java
++++ b/src/main/java/emu/grasscutter/game/dungeons/dungeon_results/TowerResult.java
+@@ -5,8 +5,11 @@ import emu.grasscutter.game.dungeons.DungeonEndStats;
+ import emu.grasscutter.game.dungeons.challenge.WorldChallenge;
+ import emu.grasscutter.game.tower.TowerManager;
+ import emu.grasscutter.net.proto.*;
++import emu.grasscutter.net.proto.ItemParamOuterClass.ItemParam;
+ import emu.grasscutter.net.proto.TowerLevelEndNotifyOuterClass.TowerLevelEndNotify;
+ 
++import java.util.List;
++
+ public class TowerResult extends BaseDungeonResult {
+     // 7.0 declares continue_state as a plain uint32 rather than the nested ContinueStateType enum
+     // the 6.7 protos had, so the constants are spelled out here. The values are the ones the 6.7
+@@ -20,19 +23,22 @@ public class TowerResult extends BaseDungeonResult {
+     boolean hasNextLevel;
+     int nextFloorId;
+     int currentStars;
++    private final List<ItemParam> rewards;
+ 
+     public TowerResult(
+             DungeonData dungeonData,
+             DungeonEndStats dungeonStats,
+             TowerManager towerManager,
+             WorldChallenge challenge,
+-            int currentStars) {
++            int currentStars,
++            List<ItemParam> rewards) {
+         super(dungeonData, dungeonStats);
+         this.challenge = challenge;
+         this.canJump = towerManager.hasNextFloor();
+         this.hasNextLevel = towerManager.hasNextLevel();
+         this.nextFloorId = hasNextLevel ? 0 : towerManager.getNextFloorId();
+         this.currentStars = currentStars;
++        this.rewards = rewards;
+     }
+ 
+     @Override
+@@ -50,8 +56,7 @@ public class TowerResult extends BaseDungeonResult {
+                 TowerLevelEndNotify.newBuilder()
+                         .setIsSuccess(challenge.isSuccess())
+                         .setContinueState(continueStatus)
+-                        .addRewardItemList(
+-                                ItemParamOuterClass.ItemParam.newBuilder().setItemId(201).setCount(1000));
++                        .addAllRewardItemList(rewards);
+ 
+         for (int i = 1; i <= currentStars; i++) {
+             towerLevelEndNotify.addFinishedStarCondList(i);
 diff --git a/src/main/java/emu/grasscutter/game/entity/EntityAvatar.java b/src/main/java/emu/grasscutter/game/entity/EntityAvatar.java
 index ddeb30b..da42a4b 100644
 --- a/src/main/java/emu/grasscutter/game/entity/EntityAvatar.java
@@ -3602,6 +3753,80 @@ index d2f5899..d7d12e6 100644
  							"[IcewindSuiteFallback] Started {}: state={}, spawnedMonsterIds={}, level={}, pos={}",
  							newState == 6801804 ? "Dirge of Coppelia" : "Nemesis of Coppelius",
  							newState,
+diff --git a/src/main/java/emu/grasscutter/game/tower/TowerManager.java b/src/main/java/emu/grasscutter/game/tower/TowerManager.java
+index 414a8e8..a50e0c5 100644
+--- a/src/main/java/emu/grasscutter/game/tower/TowerManager.java
++++ b/src/main/java/emu/grasscutter/game/tower/TowerManager.java
+@@ -3,6 +3,9 @@ package emu.grasscutter.game.tower;
+ import emu.grasscutter.Grasscutter;
+ import emu.grasscutter.data.GameData;
+ import emu.grasscutter.data.excels.tower.TowerLevelData;
++import emu.grasscutter.data.excels.tower.TowerRewardData;
++import emu.grasscutter.game.props.ActionReason;
++import emu.grasscutter.net.proto.ItemParamOuterClass.ItemParam;
+ import emu.grasscutter.game.dungeons.*;
+ import emu.grasscutter.game.player.*;
+ import emu.grasscutter.game.props.FightProperty;
+@@ -17,6 +20,7 @@ public class TowerManager extends BasePlayerManager {
+             List.of(new TowerDungeonSettleListener());
+ 
+     private int currentPossibleStars = 0;
++    private int rewardGroup;
+     @Getter private boolean inProgress;
+     @Getter private int currentTimeLimit;
+ 
+@@ -138,6 +142,8 @@ public class TowerManager extends BasePlayerManager {
+             getTowerData().entryScene = player.getSceneId();
+         }
+ 
++        var schedule = player.getServer().getTowerSystem().getCurrentTowerScheduleData();
++        rewardGroup = schedule == null ? 0 : schedule.getRewardGroup();
+         player.getTeamManager().setupTemporaryTeam(towerTeams);
+     }
+ 
+@@ -227,6 +233,33 @@ public class TowerManager extends BasePlayerManager {
+         return star + 1;
+     }
+ 
++    public List<ItemParam> grantChamberReward() {
++        var record = getRecordMap().get(getCurrentFloorId());
++        if (record != null && record.getPassedLevelMap().containsKey(getCurrentLevelId())) {
++            return List.of();
++        }
++
++        int floor = getCurrentFloorNumber();
++        int chamber = getCurrentLevel();
++        var floorRewards = GameData.getTowerRewardDataMap().get(TowerRewardData.key(rewardGroup, floor));
++        int rewardId = floorRewards == null ? 0 : floorRewards.getChamberRewardId(chamber);
++        var reward = GameData.getRewardDataMap().get(rewardId);
++        if (reward == null) {
++            Grasscutter.getLogger().warn(
++                    "Missing Spiral Abyss chamber reward for group {}, floor {}, chamber {} (reward ID {})",
++                    rewardGroup, floor, chamber, rewardId);
++            return List.of();
++        }
++
++        var granted = new ArrayList<ItemParam>();
++        for (var item : reward.getRewardItemList()) {
++            if (player.getInventory().addItem(item, ActionReason.TowerFirstPassReward)) {
++                granted.add(ItemParam.newBuilder().setItemId(item.getId()).setCount(item.getCount()).build());
++            }
++        }
++        return granted;
++    }
++
+     public void notifyCurLevelRecordChangeWhenDone(int stars) {
+         Map<Integer, TowerLevelRecord> recordMap = this.getRecordMap();
+         int currentFloorId = getTowerData().currentFloorId;
+@@ -242,7 +275,7 @@ public class TowerManager extends BasePlayerManager {
+             if (passedLevelMap.containsKey(getCurrentLevelId())) {
+                 prevStars = prevRecord.getLevelStars(getCurrentLevelId());
+             }
+-            if (stars > prevStars) {
++            if (!passedLevelMap.containsKey(getCurrentLevelId()) || stars > prevStars) {
+                 recordMap.put(currentFloorId, prevRecord.setLevelStars(getCurrentLevelId(), stars));
+             }
+         }
 diff --git a/src/main/java/emu/grasscutter/game/world/Scene.java b/src/main/java/emu/grasscutter/game/world/Scene.java
 index 13cf392..621b114 100644
 --- a/src/main/java/emu/grasscutter/game/world/Scene.java
@@ -5521,6 +5746,31 @@ index 0000000..5f6e9b4
 +        session.send(new BasePacket(PacketOpcodes.TakeMaterialDeleteReturnRsp));
 +    }
 +}
+diff --git a/src/main/java/emu/grasscutter/server/packet/recv/HandlerTowerTeamSelectReq.java b/src/main/java/emu/grasscutter/server/packet/recv/HandlerTowerTeamSelectReq.java
+index 8a78268..dba69d6 100644
+--- a/src/main/java/emu/grasscutter/server/packet/recv/HandlerTowerTeamSelectReq.java
++++ b/src/main/java/emu/grasscutter/server/packet/recv/HandlerTowerTeamSelectReq.java
+@@ -1,7 +1,7 @@
+ package emu.grasscutter.server.packet.recv;
+ 
+ import emu.grasscutter.net.packet.*;
+-import emu.grasscutter.net.proto.TowerTeamOuterClass;
++import emu.grasscutter.net.proto.TowerTeamOuterClass.TowerTeam;
+ import emu.grasscutter.net.proto.TowerTeamSelectReqOuterClass.TowerTeamSelectReq;
+ import emu.grasscutter.server.game.GameSession;
+ import emu.grasscutter.server.packet.send.PacketTowerTeamSelectRsp;
+@@ -13,8 +13,9 @@ public class HandlerTowerTeamSelectReq extends PacketHandler {
+     public void handle(GameSession session, byte[] header, byte[] payload) throws Exception {
+         TowerTeamSelectReq req = TowerTeamSelectReq.parseFrom(payload);
+ 
+-        // 7.0's TowerTeamSelectReq only carries floor_id; the team list has no recoverable name.
+-        var towerTeams = java.util.List.<java.util.List<Long>>of();
++        var towerTeams = req.getTowerTeamListList().stream()
++                .map(TowerTeam::getAvatarGuidListList)
++                .toList();
+ 
+         session.getPlayer().getTowerManager().teamSelect(req.getFloorId(), towerTeams);
+ 
 diff --git a/src/main/java/emu/grasscutter/server/packet/recv/HandlerUiSettingInputTypeNotify.java b/src/main/java/emu/grasscutter/server/packet/recv/HandlerUiSettingInputTypeNotify.java
 index 9224b8a..4417ca7 100644
 --- a/src/main/java/emu/grasscutter/server/packet/recv/HandlerUiSettingInputTypeNotify.java
