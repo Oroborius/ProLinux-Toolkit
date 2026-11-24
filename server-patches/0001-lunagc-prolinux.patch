@@ -32418,6 +32418,87 @@ index d3c6839..2695aa7 100644
      @Getter
      private static final Int2ObjectMap<TriggerExcelConfigData> triggerExcelConfigDataMap =
              new Int2ObjectOpenHashMap<>();
+diff --git a/src/main/java/emu/grasscutter/data/ResourceLoader.java b/src/main/java/emu/grasscutter/data/ResourceLoader.java
+index 630ffab..1250101 100644
+--- a/src/main/java/emu/grasscutter/data/ResourceLoader.java
++++ b/src/main/java/emu/grasscutter/data/ResourceLoader.java
+@@ -185,7 +185,6 @@ public final class ResourceLoader {
+         val excels = runStage("ExcelResources", ResourceLoader::loadResources);
+         val dungeonDrops = runStage("DungeonDrops", ResourceLoader::loadDungeonDropData);
+         val spawns = runStage("SpawnData", ResourceLoader::loadSpawnData);
+-        val quests = runStage("Quests", ResourceLoader::loadQuests);
+         val scriptSceneData = runStage("ScriptSceneData", ResourceLoader::loadScriptSceneData);
+         val homeworldData =
+                 runStage("HomeworldDefaultSaveData", ResourceLoader::loadHomeworldDefaultSaveData);
+@@ -229,6 +228,8 @@ public final class ResourceLoader {
+         // Scene points resolve daily dungeon lists from the excel data, so this
+         // stage waits for the excel resources.
+         val scenePoints = afterStage(excels, "ScenePoints", ResourceLoader::loadScenePoints);
++        // Scene quest definitions merge with the excel quests and share their condition index.
++        val quests = afterStage(excels, "Quests", ResourceLoader::loadQuests);
+         val gameDepot = afterStage(excels, "GameDepot", GameDepot::load);
+         val talentLevels = afterStage(excels, "TalentLevelSets", ResourceLoader::cacheTalentLevelSets);
+         val activityConfig =
+@@ -613,35 +614,36 @@ public final class ResourceLoader {
+     }
+ 
+     private static void mergeDynamicAbilitiesIntoEmbryos() {
+-
+-    for (Map.Entry<String, AbilityEmbryoEntry> entry : GameData.getAbilityEmbryoInfo().entrySet()) {
+-
+-        String avatarName = entry.getKey();
+-
+-        AbilityEmbryoEntry embryo = entry.getValue();
+-
+-        List<String> mergedAbilities = new ArrayList<>(Arrays.asList(embryo.getAbilities()));
+-
+-        for (AbilityData abilityData : GameData.getAbilityDataMap().values()) {
+-            if (!abilityData.isDynamicAbility) {
+-                continue;
++        for (var entry : GameData.getAbilityEmbryoInfo().entrySet()) {
++            String avatarName = entry.getKey();
++            var embryo = entry.getValue();
++            var configured = embryo.getAbilities();
++            var abilities = new LinkedHashSet<>(Arrays.asList(configured));
++
++            // Some Columbina configurations repeat abilities and include names from other kits.
++            // Use her character ability definitions to recover the playable set.
++            if ("Columbina".equals(avatarName) && abilities.size() < configured.length
++                    && !abilities.contains("Avatar_Columbina_3C")) {
++                var characterAbilities = parseAbilityModifiers(
++                                getResourcePath("BinOutput/Ability/Temp/AvatarAbilities/ConfigAbility_Avatar_Columbina.json"))
++                        .stream()
++                        .map(data -> data.abilityName)
++                        .filter(name -> name.startsWith("Avatar_Columbina_"))
++                        .toList();
++                if (!characterAbilities.isEmpty()) {
++                    abilities.clear();
++                    abilities.addAll(characterAbilities);
++                }
+             }
+ 
+-            if (abilityData.abilityName.startsWith("Avatar_" + avatarName)) {
+-                if (!mergedAbilities.contains(abilityData.abilityName)) {
+-                    mergedAbilities.add(abilityData.abilityName);
++            for (var ability : GameData.getAbilityDataMap().values()) {
++                if (ability.isDynamicAbility && ability.abilityName.startsWith("Avatar_" + avatarName)) {
++                    abilities.add(ability.abilityName);
+                 }
+             }
++            entry.setValue(new AbilityEmbryoEntry(avatarName, abilities.toArray(String[]::new)));
+         }
+-
+-        AbilityEmbryoEntry mergedEntry = new AbilityEmbryoEntry(
+-            embryo.getName(),
+-            mergedAbilities.toArray(new String[mergedAbilities.size()])
+-        );
+-
+-        GameData.getAbilityEmbryoInfo().put(avatarName, mergedEntry);
+     }
+-}
+ 
+     private static void loadAbilityData(AbilityData data) {
+         GameData.getAbilityDataMap().put(data.abilityName, data);
 diff --git a/src/main/java/emu/grasscutter/data/binout/AbilityModifier.java b/src/main/java/emu/grasscutter/data/binout/AbilityModifier.java
 index 9b7f682..3b709b5 100644
 --- a/src/main/java/emu/grasscutter/data/binout/AbilityModifier.java
@@ -32451,6 +32532,18 @@ index b24207e..82ef82d 100644
      List<SceneNpcBornEntry> bornPosList;
  
      /** Spatial Index For NPC */
+diff --git a/src/main/java/emu/grasscutter/data/common/PointData.java b/src/main/java/emu/grasscutter/data/common/PointData.java
+index 1666ba1..61c0ece 100644
+--- a/src/main/java/emu/grasscutter/data/common/PointData.java
++++ b/src/main/java/emu/grasscutter/data/common/PointData.java
+@@ -11,6 +11,7 @@ import lombok.*;
+ public final class PointData {
+     @Getter @Setter private int id;
+     @Getter private int areaId;
++    @Getter private int gadgetId;
+ 
+     private String $type;
+     @Getter private Position tranPos;
 diff --git a/src/main/java/emu/grasscutter/data/excels/BattlePassMissionData.java b/src/main/java/emu/grasscutter/data/excels/BattlePassMissionData.java
 index 3ea288a..1039be6 100644
 --- a/src/main/java/emu/grasscutter/data/excels/BattlePassMissionData.java
@@ -32653,6 +32746,39 @@ index b1798d2..602cce1 100644
      int furnitureMakeSlotCount;
      int outdoorUnlockBlockCount;
      int freeUnlockModuleCount;
+diff --git a/src/main/java/emu/grasscutter/data/excels/InvestigationTargetData.java b/src/main/java/emu/grasscutter/data/excels/InvestigationTargetData.java
+index e4dd86c..1c6d047 100644
+--- a/src/main/java/emu/grasscutter/data/excels/InvestigationTargetData.java
++++ b/src/main/java/emu/grasscutter/data/excels/InvestigationTargetData.java
+@@ -1,6 +1,7 @@
+ package emu.grasscutter.data.excels;
+ 
+ import emu.grasscutter.data.*;
++import java.util.List;
+ import lombok.*;
+ import lombok.experimental.FieldDefaults;
+ 
+@@ -22,4 +23,20 @@ public class InvestigationTargetData extends GameResource {
+     long infoDesTextMapHash;
+     int sortOrder;
+     boolean isDisuse;
++    TriggerConfig triggerConfig;
++
++    @Getter
++    public static class TriggerConfig {
++        private String triggerType;
++        private List<String> paramList;
++
++        public int intParam(int index) {
++            var value = param(index);
++            return value.isEmpty() ? 0 : Integer.parseInt(value);
++        }
++
++        public String param(int index) {
++            return paramList == null || index >= paramList.size() ? "" : paramList.get(index);
++        }
++    }
+ }
 diff --git a/src/main/java/emu/grasscutter/data/excels/ItemData.java b/src/main/java/emu/grasscutter/data/excels/ItemData.java
 index de77a4b..651e184 100644
 --- a/src/main/java/emu/grasscutter/data/excels/ItemData.java
@@ -35439,6 +35565,55 @@ index 268be27..4472822 100644
  
          return true;
      }
+diff --git a/src/main/java/emu/grasscutter/game/entity/platform/EntitySolarIsotomaElevatorPlatform.java b/src/main/java/emu/grasscutter/game/entity/platform/EntitySolarIsotomaElevatorPlatform.java
+index 97d8d84..8a4a91f 100644
+--- a/src/main/java/emu/grasscutter/game/entity/platform/EntitySolarIsotomaElevatorPlatform.java
++++ b/src/main/java/emu/grasscutter/game/entity/platform/EntitySolarIsotomaElevatorPlatform.java
+@@ -1,7 +1,5 @@
+ package emu.grasscutter.game.entity.platform;
+ 
+-import emu.grasscutter.Grasscutter;
+-import emu.grasscutter.data.binout.config.ConfigEntityGadget;
+ import emu.grasscutter.game.entity.*;
+ import emu.grasscutter.game.entity.gadget.GadgetAbility;
+ import emu.grasscutter.game.entity.gadget.platform.AbilityRoute;
+@@ -17,29 +15,15 @@ public class EntitySolarIsotomaElevatorPlatform extends EntityGadget {
+             Position rot) {
+         super(scene, gadgetId, pos, rot);
+         setOwner(isotoma);
++        var combat = this.getConfigGadget() == null ? null : this.getConfigGadget().getCombat();
++        if (combat != null && combat.getProperty().isUseCreatorProperty()) {
++            var creator = scene.getEntityById(isotoma.getOriginalOwnerEntityId());
++            if (creator instanceof EntityAvatar avatar) {
++                this.getFightProperties().putAll(avatar.getFightProperties());
++            }
++        }
+         this.setRouteConfig(new AbilityRoute(rot, false, false, pos));
+         this.setContent(new GadgetAbility(this, isotoma));
+     }
+ 
+-    @Override
+-    protected void fillFightProps(ConfigEntityGadget configGadget) {
+-        if (configGadget == null || configGadget.getCombat() == null) {
+-            return;
+-        }
+-        var combatData = configGadget.getCombat();
+-        var combatProperties = combatData.getProperty();
+-
+-        if (combatProperties.isUseCreatorProperty()) {
+-            // If useCreatorProperty == true, use owner's property;
+-            GameEntity ownerEntity = getOwner();
+-            if (ownerEntity != null) {
+-                getFightProperties().putAll(ownerEntity.getFightProperties());
+-                return;
+-            } else {
+-                Grasscutter.getLogger().warn("Why gadget owner is null?");
+-            }
+-        }
+-
+-        super.fillFightProps(configGadget);
+-    }
+ }
 diff --git a/src/main/java/emu/grasscutter/game/expedition/ExpeditionInfo.java b/src/main/java/emu/grasscutter/game/expedition/ExpeditionInfo.java
 index 07ed568..7163083 100644
 --- a/src/main/java/emu/grasscutter/game/expedition/ExpeditionInfo.java
@@ -37396,11 +37571,198 @@ index 7105fbd..24d46ef 100644
      }
  
 diff --git a/src/main/java/emu/grasscutter/game/investigation/InvestigationManager.java b/src/main/java/emu/grasscutter/game/investigation/InvestigationManager.java
-index ed24eff..3522646 100644
+index ed24eff..b42f619 100644
 --- a/src/main/java/emu/grasscutter/game/investigation/InvestigationManager.java
 +++ b/src/main/java/emu/grasscutter/game/investigation/InvestigationManager.java
-@@ -108,7 +108,7 @@ public class InvestigationManager extends BasePlayerManager {
+@@ -2,15 +2,20 @@ package emu.grasscutter.game.investigation;
+ 
+ import emu.grasscutter.Grasscutter;
+ import emu.grasscutter.data.GameData;
++import emu.grasscutter.data.common.PointData;
+ import emu.grasscutter.data.excels.*;
+ import emu.grasscutter.game.inventory.GameItem;
+ import emu.grasscutter.game.player.*;
++import emu.grasscutter.game.inventory.ItemType;
+ import emu.grasscutter.game.props.ActionReason;
++import emu.grasscutter.game.props.EntityType;
++import emu.grasscutter.game.quest.enums.QuestState;
+ import emu.grasscutter.net.proto.InvestigationOuterClass.Investigation;
+ import emu.grasscutter.net.proto.InvestigationTargetOuterClass.InvestigationTarget;
+ import emu.grasscutter.net.proto.PlayerInvestigationTargetNotifyOuterClass.PlayerInvestigationTargetNotify;
+ import emu.grasscutter.server.packet.send.*;
+ import java.util.*;
++import java.util.stream.StreamSupport;
+ 
+ public class InvestigationManager extends BasePlayerManager {
+ 
+@@ -49,66 +54,123 @@ public class InvestigationManager extends BasePlayerManager {
+     }
+ 
+     private void initInvestigations() {
+-        var investigations = this.getPlayer().getInvestigations();
+-        var targets = this.getPlayer().getInvestigationTargets();
+-
+-        // 1. Group targets by investigation ID for total progress calculation
+-        Map<Integer, Integer> targetCountPerInvestigation = new HashMap<>();
+-        for (InvestigationTargetData targetData : GameData.getInvestigationTargetDataMap().values()) {
+-            if (targetData.isDisuse()) continue;
+-            targetCountPerInvestigation.merge(targetData.getInvestigationId(), 1, Integer::sum);
++        var player = this.getPlayer();
++        var targets = player.getInvestigationTargets();
++        Map<Integer, Integer> totals = new HashMap<>();
++        Map<Integer, Integer> completed = new HashMap<>();
++        for (var data : GameData.getInvestigationTargetDataMap().values()) {
++            if (data.isDisuse()) continue;
++            int id = data.getInvestigationId();
++            totals.merge(id, 1, Integer::sum);
++            var target = targets.computeIfAbsent(data.getId(), ignored -> new PlayerInvestigationTarget());
++            target.setTargetId(data.getId());
++            target.setInvestigationId(id);
++            target.setQuestId(data.getQuestId());
++            int total = Math.max(1, data.getProgress());
++            target.setTotalProgress(total);
++            if (target.getState() != InvestigationTarget.State.State_REWARD_TAKEN_VALUE) {
++                int progress = Math.min(total, getProgress(data, total));
++                target.setProgress(progress);
++                target.setState(progress == total
++                        ? InvestigationTarget.State.State_COMPLETE_VALUE
++                        : InvestigationTarget.State.State_IN_PROGRESS_VALUE);
++            } else {
++                target.setProgress(total);
++            }
++            if (target.getState() != InvestigationTarget.State.State_IN_PROGRESS_VALUE) {
++                completed.merge(id, 1, Integer::sum);
++            }
          }
+ 
+-        // 2. Initialize / update Investigation Targets
+-        for (InvestigationTargetData targetData : GameData.getInvestigationTargetDataMap().values()) {
+-            if (targetData.isDisuse()) continue;
+-            var target = targets.get(targetData.getId());
+-            if (target == null) {
+-                int progress = targetData.getProgress() > 0 ? targetData.getProgress() : 1;
+-                target =
+-                        PlayerInvestigationTarget.builder()
+-                                .targetId(targetData.getId())
+-                                .investigationId(targetData.getInvestigationId())
+-                                .questId(targetData.getQuestId())
+-                                .progress(progress)
+-                                .totalProgress(progress)
+-                                .state(InvestigationTarget.State.State_COMPLETE_VALUE)
+-                                .build();
+-                targets.put(targetData.getId(), target);
+-            } else {
+-                target.setTargetId(targetData.getId());
+-                target.setInvestigationId(targetData.getInvestigationId());
+-                if (target.getTotalProgress() == 0) {
+-                    int progress = targetData.getProgress() > 0 ? targetData.getProgress() : 1;
+-                    target.setProgress(progress);
+-                    target.setTotalProgress(progress);
+-                }
++        for (var data : GameData.getInvestigationDataMap().values()) {
++            int id = data.getId();
++            var investigation = player.getInvestigations().computeIfAbsent(id, ignored -> new PlayerInvestigation());
++            investigation.setId(id);
++            int total = totals.getOrDefault(id, 1);
++            investigation.setTotalProgress(total);
++            if (investigation.getState() == Investigation.State.State_REWARD_TAKEN_VALUE) {
++                investigation.setProgress(total);
++                continue;
+             }
++            int progress = completed.getOrDefault(id, 0);
++            investigation.setProgress(progress);
++            investigation.setState(progress == total
++                    ? Investigation.State.State_COMPLETE_VALUE
++                    : Investigation.State.State_IN_PROGRESS_VALUE);
+         }
++    }
+ 
+-        // 3. Initialize / update Investigations
+-        for (InvestigationData data : GameData.getInvestigationDataMap().values()) {
+-            int totalProgress = targetCountPerInvestigation.getOrDefault(data.getId(), 1);
+-            var inv = investigations.get(data.getId());
+-            if (inv == null) {
+-                inv =
+-                        PlayerInvestigation.builder()
+-                                .id(data.getId())
+-                                .progress(totalProgress)
+-                                .totalProgress(totalProgress)
+-                                .state(Investigation.State.State_COMPLETE_VALUE)
+-                                .build();
+-                investigations.put(data.getId(), inv);
+-            } else {
+-                inv.setTotalProgress(totalProgress);
+-                if (inv.getProgress() == 0 && inv.getState() == Investigation.State.State_COMPLETE_VALUE) {
+-                    inv.setProgress(totalProgress);
+-                }
++    private int getProgress(InvestigationTargetData data, int total) {
++        var trigger = data.getTriggerConfig();
++        if (trigger == null || trigger.getTriggerType() == null) return 0;
++        var player = this.getPlayer();
++        var avatars = player.getAvatars().getAvatars().values();
++        return switch (trigger.getTriggerType()) {
++            case "TRIGGER_FINISH_CHAPTER" -> {
++                var chapter = GameData.getChapterDataMap().get(trigger.intParam(0));
++                yield chapter != null && isQuestFinished(chapter.getEndQuestId()) ? total : 0;
+             }
++            case "TRIGGER_FINISH_QUEST_OR" -> Arrays.stream(trigger.param(0).split(";"))
++                    .filter(value -> !value.isBlank()).mapToInt(Integer::parseInt)
++                    .anyMatch(this::isQuestFinished) ? total : 0;
++            case "TRIGGER_UNLOCK_AREA" -> player.getUnlockedSceneAreas().values().stream()
++                    .anyMatch(areas -> areas.contains(trigger.intParam(0))) ? total : 0;
++            case "TRIGGER_UNLOCK_TRANS_POINT" -> (int) player.getUnlockedScenePoints().entrySet().stream()
++                    .flatMap(entry -> entry.getValue().stream()
++                            .map(point -> GameData.getScenePointEntryById(entry.getKey(), point)))
++                    .filter(Objects::nonNull)
++                    .filter(entry -> isTeleportWaypoint(entry.getPointData()))
++                    .count();
++            case "TRIGGER_FINISH_DUNGEON" -> (int) Arrays.stream(trigger.param(0).split(";"))
++                    .filter(value -> !value.isBlank()).mapToInt(Integer::parseInt).distinct()
++                    .filter(player.getPlayerProgress().getCompletedDungeons()::contains).count();
++            case "TRIGGER_AVATAR_UPGRADE" -> (int) avatars.stream()
++                    .filter(avatar -> avatar.getLevel() >= trigger.intParam(0)).count();
++            case "TRIGGER_AVATAR_PROMOTE" -> (int) avatars.stream()
++                    .filter(avatar -> avatar.getPromoteLevel() >= trigger.intParam(0)).count();
++            case "TRIGGER_WEAPON_UPGRADE", "TRIGGER_SPECIFIED_WEAPON_UPGRADE", "TRIGGER_WEAPON_PROMOTE",
++                    "TRIGGER_WEAR_RELIQUARY", "TRIGGER_RELIQUARY_UPGRADE",
++                    "TRIGGER_RELIQUARY_UPGRADE_EQUAL_RANK_LEVEL" -> (int)
++                    StreamSupport.stream(player.getInventory().spliterator(), false)
++                            .filter(item -> meetsEquipmentGoal(item, trigger)).count();
++            default -> 0;
++        };
++    }
++
++    private boolean isTeleportWaypoint(PointData point) {
++        if ("SceneTransPoint".equals(point.getType())) return true;
++        var gadget = GameData.getGadgetDataMap().get(point.getGadgetId());
++        return gadget != null && gadget.getType() == EntityType.TransPointSecond;
++    }
++
++    private boolean isQuestFinished(int questId) {
++        var quest = this.getPlayer().getQuestManager().getQuestById(questId);
++        return quest != null && quest.getState() == QuestState.QUEST_STATE_FINISHED;
++    }
++
++    private boolean meetsEquipmentGoal(GameItem item, InvestigationTargetData.TriggerConfig trigger) {
++        if (item.getItemType() == ItemType.ITEM_WEAPON) {
++            return switch (trigger.getTriggerType()) {
++                case "TRIGGER_WEAPON_UPGRADE" -> item.getLevel() >= trigger.intParam(0);
++                case "TRIGGER_SPECIFIED_WEAPON_UPGRADE" ->
++                        item.getItemId() == trigger.intParam(0) && item.getLevel() >= trigger.intParam(1);
++                case "TRIGGER_WEAPON_PROMOTE" -> item.getPromoteLevel() >= trigger.intParam(0);
++                default -> false;
++            };
+         }
++        if (item.getItemType() != ItemType.ITEM_RELIQUARY) return false;
++        int rank = item.getItemData().getRankLevel();
++        return switch (trigger.getTriggerType()) {
++            case "TRIGGER_WEAR_RELIQUARY" -> item.isEquipped() && rank >= trigger.intParam(0);
++            case "TRIGGER_RELIQUARY_UPGRADE" ->
++                    item.getLevel() >= trigger.intParam(0) && rank >= trigger.intParam(1);
++            case "TRIGGER_RELIQUARY_UPGRADE_EQUAL_RANK_LEVEL" ->
++                    item.getLevel() >= trigger.intParam(0) && rank == trigger.intParam(1);
++            default -> false;
++        };
      }
  
 -    public boolean takeInvestigationReward(int investigationId) {
@@ -37408,7 +37770,7 @@ index ed24eff..3522646 100644
          var investigation = this.getPlayer().getInvestigations().get(investigationId);
          if (investigation == null) {
              Grasscutter.getLogger().warn("Player {} tried to take unknown investigation reward {}",
-@@ -116,9 +116,7 @@ public class InvestigationManager extends BasePlayerManager {
+@@ -116,9 +178,7 @@ public class InvestigationManager extends BasePlayerManager {
              return false;
          }
  
@@ -37419,7 +37781,7 @@ index ed24eff..3522646 100644
              return false;
          }
  
-@@ -134,7 +132,7 @@ public class InvestigationManager extends BasePlayerManager {
+@@ -134,7 +194,7 @@ public class InvestigationManager extends BasePlayerManager {
          return true;
      }
  
@@ -37428,7 +37790,7 @@ index ed24eff..3522646 100644
          var target = this.getPlayer().getInvestigationTargets().get(targetId);
          if (target == null) {
              target = this.getPlayer().getInvestigationTargets().values().stream()
-@@ -149,9 +147,7 @@ public class InvestigationManager extends BasePlayerManager {
+@@ -149,9 +209,7 @@ public class InvestigationManager extends BasePlayerManager {
              return false;
          }
  
@@ -38365,7 +38727,7 @@ index f1f3bd9..650e6b7 100644
          }
      }
 diff --git a/src/main/java/emu/grasscutter/game/player/Player.java b/src/main/java/emu/grasscutter/game/player/Player.java
-index 023041c..0811730 100644
+index 023041c..4588650 100644
 --- a/src/main/java/emu/grasscutter/game/player/Player.java
 +++ b/src/main/java/emu/grasscutter/game/player/Player.java
 @@ -4,6 +4,7 @@ import dev.morphia.annotations.*;
@@ -38430,7 +38792,17 @@ index 023041c..0811730 100644
      }
  
      public void updatePlayerGameTime(long gameTime) {
-@@ -568,7 +580,7 @@ public class Player implements PlayerHook, FieldFetch {
+@@ -550,8 +562,7 @@ public class Player implements PlayerHook, FieldFetch {
+             this.updateProfile();
+ 
+             this.getProgressManager().tryUnlockOpenStates();
+-            this.getQuestManager().queueEvent(QuestContent.QUEST_CONTENT_PLAYER_LEVEL_UP, level);
+-            this.getQuestManager().queueEvent(QuestCond.QUEST_COND_PLAYER_LEVEL_EQUAL_GREATER, level);
++            this.getQuestManager().onAdventureRankChanged();
+ 
+             return true;
+         }
+@@ -568,7 +579,7 @@ public class Player implements PlayerHook, FieldFetch {
  
      public boolean setWorldLevel(int level) {
          if (this.setProperty(PlayerProperty.PROP_PLAYER_WORLD_LEVEL, level)) {
@@ -38439,7 +38811,7 @@ index 023041c..0811730 100644
                  this.world.setWorldLevel(level);
              this.updateProfile();
              return true;
-@@ -576,6 +588,14 @@ public class Player implements PlayerHook, FieldFetch {
+@@ -576,6 +587,14 @@ public class Player implements PlayerHook, FieldFetch {
          return false;
      }
  
@@ -38454,7 +38826,7 @@ index 023041c..0811730 100644
      public int getForgePoints() {
          return this.getProperty(PlayerProperty.PROP_PLAYER_FORGE_POINT);
      }
-@@ -676,14 +696,14 @@ public class Player implements PlayerHook, FieldFetch {
+@@ -676,14 +695,14 @@ public class Player implements PlayerHook, FieldFetch {
  
      public void addExpDirectly(int gain) {
          int currentExp = getExp();
@@ -38471,7 +38843,7 @@ index 023041c..0811730 100644
              exp -= reqExp;
              level += 1;
              reqExp = getExpRequired(level);
-@@ -720,21 +740,78 @@ public class Player implements PlayerHook, FieldFetch {
+@@ -720,21 +739,78 @@ public class Player implements PlayerHook, FieldFetch {
          int currentWorldLevel = this.getWorldLevel();
          int currentLevel = this.getLevel();
  
@@ -38562,7 +38934,7 @@ index 023041c..0811730 100644
      }
  
      private void updateProfile() {
-@@ -903,13 +980,15 @@ public class Player implements PlayerHook, FieldFetch {
+@@ -903,13 +979,15 @@ public class Player implements PlayerHook, FieldFetch {
          session.send(new PacketCardProductRewardNotify(getMoonCardRemainDays()));
      }
  
@@ -38579,7 +38951,7 @@ index 023041c..0811730 100644
      }
  
      public void removeExpeditionInfo(long avatarGuid) {
-@@ -927,11 +1006,11 @@ public class Player implements PlayerHook, FieldFetch {
+@@ -927,11 +1005,11 @@ public class Player implements PlayerHook, FieldFetch {
          return shopLimit.get();
      }
  
@@ -38593,7 +38965,7 @@ index 023041c..0811730 100644
              target.setNextRefreshTime(nextRefreshTime);
          } else {
              ShopLimit sl = new ShopLimit();
-@@ -959,9 +1038,10 @@ public class Player implements PlayerHook, FieldFetch {
+@@ -959,9 +1037,10 @@ public class Player implements PlayerHook, FieldFetch {
  
                  avatar.recalcStats();
  
@@ -38607,7 +38979,7 @@ index 023041c..0811730 100644
                      this.getTeamManager().addAvatarToCurrentTeam(avatar);
                  }
              }
-@@ -1060,6 +1140,41 @@ public class Player implements PlayerHook, FieldFetch {
+@@ -1060,6 +1139,41 @@ public class Player implements PlayerHook, FieldFetch {
          GameEntity target = getScene().getEntityById(gadgetEntityId);
  
          if (target == null) {
@@ -38649,7 +39021,7 @@ index 023041c..0811730 100644
              return;
          }
  
-@@ -1117,6 +1232,7 @@ public class Player implements PlayerHook, FieldFetch {
+@@ -1117,6 +1231,7 @@ public class Player implements PlayerHook, FieldFetch {
                              .setAvatarId(avatarId)
                              .setLevel(getAvatars().getAvatarById(avatarId).getLevel())
                              .setCostumeId(getAvatars().getAvatarById(avatarId).getCostume())
@@ -38657,7 +39029,7 @@ index 023041c..0811730 100644
                              .build()
                      );
                  }
-@@ -1133,6 +1249,7 @@ public class Player implements PlayerHook, FieldFetch {
+@@ -1133,6 +1248,7 @@ public class Player implements PlayerHook, FieldFetch {
                              .setAvatarId(avatarId)
                              .setLevel(avatars.getAvatarById(avatarId).getLevel())
                              .setCostumeId(avatars.getAvatarById(avatarId).getCostume())
@@ -38665,7 +39037,7 @@ index 023041c..0811730 100644
                              .build()
                      );
                  }
-@@ -1149,6 +1266,7 @@ public class Player implements PlayerHook, FieldFetch {
+@@ -1149,6 +1265,7 @@ public class Player implements PlayerHook, FieldFetch {
              .setWorldLevel(this.getWorldLevel())
              .setNameCardId(this.getNameCardId())
              .setIsShowAvatar(this.isShowAvatars())
@@ -38673,7 +39045,7 @@ index 023041c..0811730 100644
              .addAllShowAvatarInfoList(socialShowAvatarInfoList)
              .addAllShowNameCardIdList(this.getShowNameCardInfoList())
              .setFinishAchievementNum(this.getFinishedAchievementNum())
-@@ -1281,6 +1399,7 @@ public class Player implements PlayerHook, FieldFetch {
+@@ -1281,6 +1398,7 @@ public class Player implements PlayerHook, FieldFetch {
          this.getEnterHomeRequests().values().removeIf(this::expireEnterHomeRequest);
  
          this.getBuffManager().onTick();
@@ -38681,7 +39053,7 @@ index 023041c..0811730 100644
  
          if (this.getWorld() != null) {
  
-@@ -1295,12 +1414,13 @@ public class Player implements PlayerHook, FieldFetch {
+@@ -1295,12 +1413,13 @@ public class Player implements PlayerHook, FieldFetch {
          }
  
          this.doDailyReset();
@@ -38696,7 +39068,7 @@ index 023041c..0811730 100644
                      e.setState(2);
                      needNotify = true;
                  }
-@@ -1325,6 +1445,7 @@ public class Player implements PlayerHook, FieldFetch {
+@@ -1325,6 +1444,7 @@ public class Player implements PlayerHook, FieldFetch {
      private synchronized void doDailyReset() {
  
          int currentTime = Utils.getCurrentSeconds();
@@ -38704,7 +39076,7 @@ index 023041c..0811730 100644
  
          var currentDate = LocalDate.ofInstant(Instant.ofEpochSecond(currentTime), ZoneId.systemDefault());
          var lastResetDate = LocalDate.ofInstant(Instant.ofEpochSecond(this.getLastDailyReset()), ZoneId.systemDefault());
-@@ -1333,30 +1454,12 @@ public class Player implements PlayerHook, FieldFetch {
+@@ -1333,30 +1453,12 @@ public class Player implements PlayerHook, FieldFetch {
              return;
          }
  
@@ -38736,7 +39108,7 @@ index 023041c..0811730 100644
  		this.setLastDailyReset(currentTime);
  
  		this.save();
-@@ -1385,7 +1488,24 @@ public class Player implements PlayerHook, FieldFetch {
+@@ -1385,7 +1487,24 @@ public class Player implements PlayerHook, FieldFetch {
          DatabaseHelper.savePlayer(this);
      }
  
@@ -38761,7 +39133,7 @@ index 023041c..0811730 100644
  
          if (this.getTeamManager() == null) {
              this.teamManager = new TeamManager(this);
-@@ -1412,10 +1532,11 @@ public class Player implements PlayerHook, FieldFetch {
+@@ -1412,10 +1531,11 @@ public class Player implements PlayerHook, FieldFetch {
  
          runner.submit(this.getFriendsList()::loadFromDatabase);
          runner.submit(this.getMailHandler()::loadFromDatabase);
@@ -38775,7 +39147,7 @@ index 023041c..0811730 100644
          Utils.waitFor(() -> this.getAvatars().isLoaded() && this.getInventory().isLoaded());
  
  		this.loadDailyTaskManager();
-@@ -1506,6 +1627,10 @@ public class Player implements PlayerHook, FieldFetch {
+@@ -1506,6 +1626,10 @@ public class Player implements PlayerHook, FieldFetch {
              this.position.set(pos);
          }
  
@@ -38786,7 +39158,7 @@ index 023041c..0811730 100644
          World world = new World(this);
  		world.addPlayer(this);
  		this.setProperty(PlayerProperty.PROP_PLAYER_MP_SETTING_TYPE, this.getMpSetting().getNumber(), false);
-@@ -1522,6 +1647,11 @@ public class Player implements PlayerHook, FieldFetch {
+@@ -1522,6 +1646,11 @@ public class Player implements PlayerHook, FieldFetch {
          session.send(new PacketPlayerDataNotify(this));
          session.send(new PacketStoreWeightLimitNotify());
          session.send(new PacketPlayerStoreNotify(this));
@@ -38798,7 +39170,7 @@ index 023041c..0811730 100644
          session.send(new PacketAvatarDataNotify(this));
  
          this.getProgressManager().onPlayerLogin();
-@@ -1550,6 +1680,14 @@ public class Player implements PlayerHook, FieldFetch {
+@@ -1550,6 +1679,14 @@ public class Player implements PlayerHook, FieldFetch {
          this.investigationManager.onPlayerLogin();
  
          session.send(new PacketWidgetGadgetAllDataNotify());
@@ -38813,7 +39185,7 @@ index 023041c..0811730 100644
          session.send(new PacketCombineDataNotify(this.unlockedCombines));
          session.send(new PacketGetChatEmojiCollectionRsp(this.getChatEmojiIdList()));
          this.forgingManager.sendForgeDataNotify();
-@@ -1607,38 +1745,44 @@ public class Player implements PlayerHook, FieldFetch {
+@@ -1607,38 +1744,44 @@ public class Player implements PlayerHook, FieldFetch {
      }
  
      public void onLogout() {
@@ -39096,7 +39468,7 @@ index dfe4d0f..ffe8139 100644
          // Send packet.
          this.player.sendPacket(new PacketScenePointUnlockNotify(sceneId, pointId));
 diff --git a/src/main/java/emu/grasscutter/game/player/TeamManager.java b/src/main/java/emu/grasscutter/game/player/TeamManager.java
-index ac58e3d..f023f85 100644
+index ac58e3d..67a2a83 100644
 --- a/src/main/java/emu/grasscutter/game/player/TeamManager.java
 +++ b/src/main/java/emu/grasscutter/game/player/TeamManager.java
 @@ -36,6 +36,7 @@ public final class TeamManager extends BasePlayerDataManager {
@@ -39147,7 +39519,155 @@ index ac58e3d..f023f85 100644
          this.getWorld()
              .broadcastPacket(
                  new PacketSceneTeamUpdateNotify(
-@@ -898,7 +930,7 @@ public AbilityControlBlockOuterClass.AbilityControlBlock getAbilityControlBlock(
+@@ -562,12 +594,19 @@ public AbilityControlBlockOuterClass.AbilityControlBlock getAbilityControlBlock(
+     }
+ 
+     public void setupTrialAvatars(boolean save) {
+-        this.setPreviousIndex(this.getCurrentCharacterIndex());
++        if (!this.isUsingTrialTeam()) {
++            this.setPreviousIndex(this.getCurrentCharacterIndex());
++            if (save) {
++                var regular = this.getCurrentTeamInfo();
++                this.getTrialAvatarTeam().copyFrom(regular, regular.size());
++            }
++        }
+ 
+-        if (save) {
+-            var originalTeam = this.getCurrentTeamInfo();
+-            this.getTrialAvatarTeam().copyFrom(originalTeam);
+-        } else this.getActiveTeam().clear();
++        if (!save) {
++            this.getTrialAvatarTeam().getAvatars().clear();
++            this.getActiveTeam().clear();
++            this.getTrialAvatars().clear();
++        }
+ 
+         this.usingTrialTeam = true;
+     }
+@@ -590,7 +629,7 @@ public AbilityControlBlockOuterClass.AbilityControlBlock getAbilityControlBlock(
+                         .removeEntity(x, VisionTypeOuterClass.VisionType.VisionType_VISION_REMOVE));
+ 
+         this.getActiveTeam().removeIf(x -> x.getAvatar().getAvatarId() == trialAvatar.getAvatarId());
+-        this.getCurrentTeamInfo().getAvatars().removeIf(x -> x == trialAvatar.getAvatarId());
++        this.getTrialAvatarTeam().getAvatars().removeIf(id -> id == trialAvatar.getAvatarId());
+ 
+         this.getActiveTeam()
+             .add(
+@@ -598,8 +637,8 @@ public AbilityControlBlockOuterClass.AbilityControlBlock getAbilityControlBlock(
+                     EntityAvatar.class,
+                     new Class<?>[] {Scene.class, Avatar.class},
+                     new Object[] {player.getScene(), trialAvatar}));
+-        this.getCurrentTeamInfo().addAvatar(trialAvatar);
+         this.getTrialAvatars().put(trialAvatar.getAvatarId(), trialAvatar);
++        this.getTrialAvatarTeam().addAvatar(trialAvatar);
+     }
+ 
+     public long getTrialAvatarGuid(int trialAvatarId) {
+@@ -630,67 +669,44 @@ public AbilityControlBlockOuterClass.AbilityControlBlock getAbilityControlBlock(
+     }
+ 
+     public void removeTrialAvatarTeam(List<Integer> trialAvatarIds) {
+-        var isTeam = trialAvatarIds.size() == this.getActiveTeam().size();
+-
+-        var player = this.getPlayer();
+-        var scene = player.getScene();
+-
+-        this.usingTrialTeam = false;
+-        this.trialAvatarTeam = new TeamInfo();
+-
+-        this.getActiveTeam()
+-            .forEach(
+-                avatarEntity ->
+-                    scene.removeEntity(
+-                        avatarEntity, VisionTypeOuterClass.VisionType.VisionType_VISION_REMOVE));
+-
+-        if (isTeam) {
+-            this.getActiveTeam().clear();
+-            this.getTrialAvatars().clear();
++        var removed = this.getTrialAvatars().values().removeIf(
++            avatar -> trialAvatarIds.contains(avatar.getTrialAvatarId()));
++        if (!removed) return;
++
++        var scene = this.getPlayer().getScene();
++        var active = this.getActiveTeam();
++        var previousAvatar = this.getCurrentAvatarEntity();
++        active.forEach(entity -> scene.removeEntity(
++            entity, VisionTypeOuterClass.VisionType.VisionType_VISION_REMOVE));
++
++        // Reuse any existing entities so their state survives the team change.
++        var entities = new Int2ObjectOpenHashMap<EntityAvatar>();
++        active.forEach(entity -> entities.put(entity.getAvatar().getAvatarId(), entity));
++        active.clear();
++        for (int id : this.getCurrentTeamInfo().getAvatars()) {
++            var avatar = this.getTrialAvatars().get(id);
++            if (avatar == null) avatar = this.getPlayer().getAvatars().getAvatarById(id);
++            if (avatar == null) continue;
++            var entity = entities.remove(id);
++            active.add(entity != null && entity.getAvatar() == avatar
++                ? entity
++                : EntityCreationEvent.call(EntityAvatar.class,
++                    new Class<?>[] {Scene.class, Avatar.class}, new Object[] {scene, avatar}));
++        }
++        entities.values().stream()
++            .filter(entity -> this.getTrialAvatars().containsKey(entity.getAvatar().getAvatarId()))
++            .forEach(active::add);
++
++        if (this.getTrialAvatars().isEmpty()) {
++            this.usingTrialTeam = false;
++            this.getTrialAvatarTeam().getAvatars().clear();
++            this.unsetTrialAvatarTeam();
+         } else {
+-            trialAvatarIds.forEach(
+-                trialAvatarId -> {
+-                    this.getActiveTeam().removeIf(x -> x.getAvatar().getTrialAvatarId() == trialAvatarId);
+-                    this.getTrialAvatars().values().removeIf(x -> x.getTrialAvatarId() == trialAvatarId);
+-                });
++            var trialRoster = this.getTrialAvatarTeam().getAvatars();
++            trialRoster.clear();
++            active.forEach(entity -> trialRoster.add(entity.getAvatar().getAvatarId()));
++            this.trialAvatarTeamPostUpdate(Math.max(0, active.indexOf(previousAvatar)));
+         }
+-
+-        if (isTeam) {
+-
+-            this.getCurrentTeamInfo()
+-                .getAvatars()
+-                .forEach(
+-                    avatarId ->
+-                        this.getActiveTeam()
+-                            .add(
+-                                EntityCreationEvent.call(
+-                                    EntityAvatar.class,
+-                                    new Class<?>[] {Scene.class, Avatar.class},
+-                                    new Object[] {scene, player.getAvatars().getAvatarById(avatarId)})));
+-        } else {
+-
+-            var avatars = this.getCurrentTeamInfo().getAvatars();
+-            for (var index = 0; index < avatars.size() - 1; index++) {
+-                var avatar = avatars.get(index);
+-                if (this.getActiveTeam().stream()
+-                    .map(entity -> entity.getAvatar().getAvatarId())
+-                    .toList()
+-                    .contains(avatar)) continue;
+-
+-                var avatarData = player.getAvatars().getAvatarById(avatar);
+-                if (avatarData == null) continue;
+-
+-                this.getActiveTeam()
+-                    .add(
+-                        index,
+-                        EntityCreationEvent.call(
+-                            EntityAvatar.class,
+-                            new Class<?>[] {Scene.class, Avatar.class},
+-                            new Object[] {scene, avatarData}));
+-            }
+-        }
+-
+-        this.unsetTrialAvatarTeam();
+     }
+ 
+     public void setupTemporaryTeam(List<List<Long>> guidList) {
+@@ -898,7 +914,7 @@ public AbilityControlBlockOuterClass.AbilityControlBlock getAbilityControlBlock(
                      return false;
                  }
  
@@ -39156,7 +39676,7 @@ index ac58e3d..f023f85 100644
  
                  player.getSatiationManager().removeSatiationDirectly(entity.getAvatar(), 15000);
                  this.getPlayer()
-@@ -1016,8 +1048,6 @@ public AbilityControlBlockOuterClass.AbilityControlBlock getAbilityControlBlock(
+@@ -1016,8 +1032,6 @@ public AbilityControlBlockOuterClass.AbilityControlBlock getAbilityControlBlock(
  
          this.updateTeamEntities(null);
  
@@ -39165,6 +39685,37 @@ index ac58e3d..f023f85 100644
  		if (this.getPlayer() != null) {
              this.getPlayer().sendPacket(new PacketAvatarTeamAllDataNotify(this.getPlayer()));
              this.getPlayer().sendPacket(new PacketAvatarTeamUpdateNotify(this.getPlayer()));
+@@ -1215,8 +1229,7 @@ public AbilityControlBlockOuterClass.AbilityControlBlock getAbilityControlBlock(
+ 
+     public void removeTrialAvatar() {
+         this.removeTrialAvatar(
+-            this.getActiveTeam().stream()
+-                .map(EntityAvatar::getAvatar)
++            this.getTrialAvatars().values().stream()
+                 .map(Avatar::getTrialAvatarId)
+                 .toList());
+     }
+@@ -1229,13 +1242,14 @@ public AbilityControlBlockOuterClass.AbilityControlBlock getAbilityControlBlock(
+ 
+         if (!this.isUsingTrialTeam()) return;
+ 
+-        this.getPlayer()
+-            .sendPacket(
+-                new PacketAvatarDelNotify(
+-                    trialAvatarIds.stream().map(this::getTrialAvatarGuid).toList()));
++        var guids = trialAvatarIds.stream()
++            .map(this::getTrialAvatarGuid)
++            .filter(guid -> guid != 0)
++            .toList();
++        if (guids.isEmpty()) return;
++        this.getPlayer().sendPacket(new PacketAvatarDelNotify(guids));
+         this.removeTrialAvatarTeam(trialAvatarIds);
+-
+-        if (trialAvatarIds.size() == 1) this.getPlayer().sendPacket(new PacketAvatarTeamUpdateNotify());
++        this.getPlayer().sendPacket(new PacketAvatarTeamUpdateNotify(this.getPlayer()));
+     }
+ 
+ 	private boolean isUsableTeam(TeamInfo teamInfo) {
 diff --git a/src/main/java/emu/grasscutter/game/props/ItemUseAction/ItemUseAction.java b/src/main/java/emu/grasscutter/game/props/ItemUseAction/ItemUseAction.java
 index 2759cdd..7dd13f3 100644
 --- a/src/main/java/emu/grasscutter/game/props/ItemUseAction/ItemUseAction.java
@@ -39354,7 +39905,7 @@ index 63cc1c6..93a7d20 100644
              this.start();
          }
 diff --git a/src/main/java/emu/grasscutter/game/quest/QuestManager.java b/src/main/java/emu/grasscutter/game/quest/QuestManager.java
-index a8e4228..04a3f90 100644
+index a8e4228..1364ce8 100644
 --- a/src/main/java/emu/grasscutter/game/quest/QuestManager.java
 +++ b/src/main/java/emu/grasscutter/game/quest/QuestManager.java
 @@ -29,6 +29,8 @@ public final class QuestManager extends BasePlayerManager {
@@ -39517,7 +40068,7 @@ index a8e4228..04a3f90 100644
      /**
       * @return Serialized giving records to be used in a packet.
       */
-@@ -222,21 +368,40 @@ public final class QuestManager extends BasePlayerManager {
+@@ -222,21 +368,41 @@ public final class QuestManager extends BasePlayerManager {
          this.player.sendPacket(new PacketGivingRecordNotify(this.getGivingRecords()));
      }
  
@@ -39550,6 +40101,7 @@ index a8e4228..04a3f90 100644
 +                this.startMainQuest(PROLOGUE_MAIN_QUEST_ID);
              }
 +            this.reconcileMondstadtExploration();
++            this.enableQuests();
              this.sendGivingRecords();
          }
  
@@ -39563,7 +40115,26 @@ index a8e4228..04a3f90 100644
  
              if (rewindPos != null) {
                  getPlayer().getPosition().set(rewindPos.get(0));
-@@ -458,6 +623,9 @@ public final class QuestManager extends BasePlayerManager {
+@@ -315,8 +481,16 @@ public final class QuestManager extends BasePlayerManager {
+     }
+ 
+     public void enableQuests() {
+-        // Only trigger baseline conditions if needed, never iterate over the entire beginCondQuestMap
+-        this.triggerEvent(QuestCond.QUEST_COND_PLAYER_LEVEL_EQUAL_GREATER, null, this.getPlayer().getLevel());
++        int rank = this.getPlayer().getLevel();
++        for (int threshold = 1; threshold <= rank; threshold++) {
++            this.triggerEvent(QuestCond.QUEST_COND_PLAYER_LEVEL_EQUAL_GREATER, null, threshold);
++        }
++        // Ascension prerequisites are both accepted and completed by reaching a rank.
++        this.triggerEvent(QuestContent.QUEST_CONTENT_PLAYER_LEVEL_UP, "", rank);
++    }
++
++    public void onAdventureRankChanged() {
++        eventExecutor.submit(this::enableQuests);
+     }
+ 
+     /**
+@@ -458,6 +632,9 @@ public final class QuestManager extends BasePlayerManager {
          quest.start();
          // Check conditions.
          this.checkQuestAlreadyFulfilled(quest);
@@ -39573,7 +40144,19 @@ index a8e4228..04a3f90 100644
  
          return quest;
      }
-@@ -600,6 +768,15 @@ public final class QuestManager extends BasePlayerManager {
+@@ -550,7 +727,10 @@ public final class QuestManager extends BasePlayerManager {
+                     acceptProgressLists.putIfAbsent(questData.getId(), new int[acceptCond.size()]);
+                     for (int i = 0; i < acceptCond.size(); i++) {
+                         val condition = acceptCond.get(i);
+-                        if (condition.getType() == condType) {
++                        var type = condition.getType();
++                        if (type == condType || type == QuestCond.QUEST_COND_PLAYER_LEVEL_EQUAL_GREATER
++                                || type == QuestCond.QUEST_COND_STATE_EQUAL
++                                || type == QuestCond.QUEST_COND_STATE_NOT_EQUAL) {
+                             boolean result =
+                                     questSystem.triggerCondition(owner, questData, condition, paramStr, params);
+                             acceptProgressLists.get(questData.getId())[i] = result ? 1 : 0;
+@@ -600,6 +780,15 @@ public final class QuestManager extends BasePlayerManager {
      }
  
      public void triggerEvent(QuestContent condType, String paramStr, int... params) {
@@ -39589,7 +40172,7 @@ index a8e4228..04a3f90 100644
          Grasscutter.getLogger().trace("Trigger Event {}, {}, {}", condType, paramStr, params);
  
          List<GameMainQuest> checkMainQuests =
-@@ -676,7 +853,15 @@ public final class QuestManager extends BasePlayerManager {
+@@ -676,7 +865,15 @@ public final class QuestManager extends BasePlayerManager {
                  QuestData questConfig = GameData.getQuestDataMap().get(quest.getSubQuestId());
  
                  if (questConfig == null) {
@@ -40525,7 +41108,7 @@ index 414a8e8..755982b 100644
  
          // The second half starts with full bursts too.
 diff --git a/src/main/java/emu/grasscutter/game/world/Scene.java b/src/main/java/emu/grasscutter/game/world/Scene.java
-index 13cf392..9aae3d0 100644
+index 13cf392..55abb41 100644
 --- a/src/main/java/emu/grasscutter/game/world/Scene.java
 +++ b/src/main/java/emu/grasscutter/game/world/Scene.java
 @@ -15,6 +15,7 @@ import emu.grasscutter.data.server.Grid;
@@ -40599,7 +41182,7 @@ index 13cf392..9aae3d0 100644
  		if (getPlayers().isEmpty()) {
  			this.goldenWolflordWeatherActive = false;
  		}
-@@ -700,17 +728,15 @@ public class Scene {
+@@ -700,17 +728,16 @@ public class Scene {
  
      private void setupPlayerAvatars(Player player) {
  
@@ -40610,7 +41193,8 @@ index 13cf392..9aae3d0 100644
 -        TeamInfo teamInfo = player.getTeamManager().getCurrentTeamInfo();
 -        for (int avatarId : teamInfo.getAvatars()) {
 -            Avatar avatar = player.getAvatars().getAvatarById(avatarId);
-+        for (int avatarId : team.getCurrentTeamInfo().getAvatars()) {
++        var roster = team.isUsingTrialTeam() ? team.getTrialAvatarTeam() : team.getCurrentTeamInfo();
++        for (int avatarId : roster.getAvatars()) {
 +            Avatar avatar = team.isUsingTrialTeam() ? team.getTrialAvatars().get(avatarId) : null;
              if (avatar == null) {
 -                if (player.getTeamManager().isUsingTrialTeam()) {
@@ -40623,7 +41207,7 @@ index 13cf392..9aae3d0 100644
              player
                      .getTeamManager()
                      .getActiveTeam()
-@@ -795,11 +821,15 @@ public class Scene {
+@@ -795,11 +822,15 @@ public class Scene {
                  && this.blossomManager.isCampHarvested(gadget.getGroupId());
      }
  
@@ -40640,7 +41224,7 @@ index 13cf392..9aae3d0 100644
              return;
          }
          this.addEntityDirectly(entity);
-@@ -866,6 +896,7 @@ public class Scene {
+@@ -866,6 +897,7 @@ public class Scene {
  				entities.stream()
  						.filter(entity -> !this.isBlockedPmaRouteBarrierEntity(entity))
  						.filter(entity -> !this.isHarvestedBlossom(entity))
@@ -40648,7 +41232,7 @@ index 13cf392..9aae3d0 100644
  						.toList();
  
          if (filteredEntities.isEmpty()) {
-@@ -1150,6 +1181,10 @@ public class Scene {
+@@ -1150,6 +1182,10 @@ public class Scene {
  
  			Player host = this.getWorld().getHost();
  
@@ -40659,7 +41243,7 @@ index 13cf392..9aae3d0 100644
  			if (host != null && host.getDailyTaskManager() != null) {
  				host.getDailyTaskManager().onMonsterDeath(this, monster.getGroupId(), monster.getConfigId(), attackerId);
  			}
-@@ -1215,6 +1250,7 @@ public class Scene {
+@@ -1215,6 +1251,7 @@ public class Scene {
  	}
  
      public void onTick() {
@@ -40667,7 +41251,7 @@ index 13cf392..9aae3d0 100644
  
          if (this.getSceneType() == SceneType.SCENE_HOME_WORLD
                  || this.getSceneType() == SceneType.SCENE_HOME_ROOM) {
-@@ -1254,6 +1290,10 @@ public class Scene {
+@@ -1254,6 +1291,10 @@ public class Scene {
          if (challenge != null) {
              challenge.onCheckTimeOut();
          }
@@ -40678,7 +41262,7 @@ index 13cf392..9aae3d0 100644
  
          var sceneTime = getSceneTimeSeconds();
  
-@@ -1617,6 +1657,7 @@ public class Scene {
+@@ -1617,6 +1658,7 @@ public class Scene {
  			var filteredToAdd =
  					toAdd.stream()
  							.filter(entity -> !this.isBlockedPmaRouteBarrierEntity(entity))
@@ -40686,7 +41270,7 @@ index 13cf392..9aae3d0 100644
  							.toList();
  
  			if (!filteredToAdd.isEmpty()) {
-@@ -2122,6 +2163,16 @@ public class Scene {
+@@ -2122,6 +2164,16 @@ public class Scene {
          if (challenge != null && group.id == challenge.getGroup().id) {
              challenge.fail();
          }
@@ -40703,7 +41287,7 @@ index 13cf392..9aae3d0 100644
  
          scriptManager.getLoadedGroupSetPerBlock().get(block.id).remove(group);
          this.loadedGroups.remove(group);
-@@ -2229,19 +2280,24 @@ public class Scene {
+@@ -2229,19 +2281,24 @@ public class Scene {
          var sceneNpcBornCanidates =
                  npcList.stream().filter(i -> !this.npcBornEntrySet.contains(i)).toList();
  
@@ -40740,6 +41324,30 @@ index 13cf392..9aae3d0 100644
          }
  
          return npcList.stream()
+diff --git a/src/main/java/emu/grasscutter/game/world/World.java b/src/main/java/emu/grasscutter/game/world/World.java
+index 2e6b19e..9c78313 100644
+--- a/src/main/java/emu/grasscutter/game/world/World.java
++++ b/src/main/java/emu/grasscutter/game/world/World.java
+@@ -6,6 +6,7 @@ import emu.grasscutter.GameConstants;
+ import emu.grasscutter.Grasscutter;
+ import emu.grasscutter.data.GameData;
+ import emu.grasscutter.data.excels.dungeon.DungeonData;
++import emu.grasscutter.game.dungeons.enums.DungeonType;
+ import emu.grasscutter.game.entity.EntityTeam;
+ import emu.grasscutter.game.entity.EntityWorld;
+ import emu.grasscutter.game.player.Player;
+@@ -467,6 +468,11 @@ public class World implements Iterable<Player> {
+             if (oldScene == newScene) {
+                 oldScene.setDontDestroyWhenEmpty(true);
+             }
++            var dungeon = oldScene.getDungeonManager();
++            if (oldScene != newScene && dungeon != null
++                    && dungeon.getDungeonData().getType() == DungeonType.DUNGEON_PLOT) {
++                dungeon.unsetTrialTeam(player);
++            }
+             oldScene.removePlayer(player);
+         }
+ 
 diff --git a/src/main/java/emu/grasscutter/net/packet/BasePacket.java b/src/main/java/emu/grasscutter/net/packet/BasePacket.java
 index bc65ae1..22b5ad8 100644
 --- a/src/main/java/emu/grasscutter/net/packet/BasePacket.java
