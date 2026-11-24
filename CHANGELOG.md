@@ -1,4 +1,4 @@
-# LunaGC-Renewed-ProLinux — changelog
+# ProLinux-Toolkit — changelog
 
 What this fork fixes and adds on top of base LunaGC-Renewed, for a stable, Linux-friendly,
 co-op-capable private server. (Server-side only; the client launcher lives in GI-PS-Launcher.)

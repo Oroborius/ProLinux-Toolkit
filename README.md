@@ -1,9 +1,10 @@
-# LunaGC-Renewed — ProLinux
+# ProLinux Toolkit
 
-A self-hosted Genshin Impact **7.0.0 (global PC client)** private server, packaged as a patch
-source for [GI-PS-Launcher](https://git.wyrd.games/oroborius/GI-PS-Launcher). This repo is:
+The **Linux/Wine toolkit** for a self-hosted Genshin Impact **7.0.0 (global PC client)** private server,
+consumed by [GI-PS-Launcher](https://git.wyrd.games/oroborius/GI-PS-Launcher). This repo provides the client
+patches, launch/host scripts and the security-file stand-in; the server itself lives in a separate fork. In full:
 
-- **the LunaGC server** = our fork [oroborius/LunaGC-Renewed](https://git.wyrd.games/oroborius/LunaGC-Renewed)
+- **the server** it runs = our fork [oroborius/LunaGC-Renewed](https://git.wyrd.games/oroborius/LunaGC-Renewed)
   (a fork of upstream [LunaGC-Renewed](https://github.com/Merprose2/LunaGC-Renewed) `136c3f1`, with our 7.0
   fixes as ordinary commits) + [LunaGCR-Resources](https://github.com/Merprose2/LunaGCR-Resources) pinned to `a64cf90`;
 - **the paired client patches** for that server, one per platform, shipped in [`patch/`](patch/)
@@ -38,7 +39,7 @@ First time:
 
 1. **Game library** tab: download `7.0.0` (official, or *Add mirror URL…* for a mirror), or
    *Add existing…* if you already have the game.
-2. **Patches** tab: paste `https://git.wyrd.games/oroborius/LunaGC-Renewed-ProLinux` into
+2. **Patches** tab: paste `https://git.wyrd.games/oroborius/ProLinux-Toolkit` into
    *Git repo URL* and click **Validate + add**. Select it, pick your game version, click **Install patch** and confirm.
 3. Only if you want to host the server yourself: click **Build local server** (Patches tab) and
    wait for *ready*.
