@@ -32180,10 +32180,17 @@ index 66765ac..2426079 100644
      permissionTargeted = "player.teleport.others",
      targetRequirement = TargetRequirement.NONE) //using "emu.grasscutter.command.Command.TargetRequirement" as mentioned above
 diff --git a/src/main/java/emu/grasscutter/command/commands/SetUIDWatermarkTextCommand.java b/src/main/java/emu/grasscutter/command/commands/SetUIDWatermarkTextCommand.java
-index 79eaa30..fa0656b 100644
+index 79eaa30..c18f370 100644
 --- a/src/main/java/emu/grasscutter/command/commands/SetUIDWatermarkTextCommand.java
 +++ b/src/main/java/emu/grasscutter/command/commands/SetUIDWatermarkTextCommand.java
-@@ -12,7 +12,7 @@ import java.util.ArrayList;
+@@ -5,14 +5,13 @@ import emu.grasscutter.command.Command;
+ import emu.grasscutter.command.CommandHandler;
+ import emu.grasscutter.game.player.Player;
+ import emu.grasscutter.server.packet.send.PacketWindSeedClientNotify;
+-import emu.grasscutter.server.packet.send.PacketWindSeedUID;
+ 
+ import java.nio.charset.StandardCharsets;
+ import java.util.ArrayList;
  import java.util.List;
  
  @Command(label = "uid", usage = {
@@ -32192,6 +32199,26 @@ index 79eaa30..fa0656b 100644
      "default"
  }, permissionTargeted = "player.windy.others")
  public class SetUIDWatermarkTextCommand implements CommandHandler {
+@@ -41,14 +40,16 @@ public class SetUIDWatermarkTextCommand implements CommandHandler {
+             CommandHandler.sendMessage(sender, "The number of characters you entered is too large!"); // TODO: add translation.
+             return;
+         }
+-        CommandHandler.sendMessage(sender, "Successfully changed your UID to " + text);
++        CommandHandler.sendMessage(sender, "Successfully changed your UID watermark to " + text);
+ 
+         target.sendPacket(new PacketWindSeedClientNotify(toLuacBytes(textBytes)));
+     }
+ 
+     private void setToDefault(Player sender, Player target) {
+-        CommandHandler.sendMessage(sender, "Successfully restored your UID to the server-default one.");
+-        target.sendPacket(new PacketWindSeedUID());
++        String text = "<color=#3e6459>LunaGC</color><color=#f4c977> | </color>"
++                + "<color=#f8ffb7>" + target.getUid() + "</color>";
++        target.sendPacket(new PacketWindSeedClientNotify(toLuacBytes(text.getBytes(StandardCharsets.UTF_8))));
++        CommandHandler.sendMessage(sender, "Successfully restored your UID watermark.");
+     }
+ 
+     private static byte[] toLuacBytes(byte[] textBytes) {
 diff --git a/src/main/java/emu/grasscutter/command/commands/SgvCommand.java b/src/main/java/emu/grasscutter/command/commands/SgvCommand.java
 index 219adb2..8bcae9e 100644
 --- a/src/main/java/emu/grasscutter/command/commands/SgvCommand.java
@@ -32532,6 +32559,19 @@ index b24207e..82ef82d 100644
      List<SceneNpcBornEntry> bornPosList;
  
      /** Spatial Index For NPC */
+diff --git a/src/main/java/emu/grasscutter/data/binout/routes/RoutePoint.java b/src/main/java/emu/grasscutter/data/binout/routes/RoutePoint.java
+index 8e59705..754c397 100644
+--- a/src/main/java/emu/grasscutter/data/binout/routes/RoutePoint.java
++++ b/src/main/java/emu/grasscutter/data/binout/routes/RoutePoint.java
+@@ -15,6 +15,8 @@ public class RoutePoint {
+     private float waitTime; // optional
+     private float targetVelocity; // optional
+     private boolean hasReachEvent; // optional
++    @SerializedName(value = "reachStop", alternate = "_reachStop")
++    private boolean reachStop;
+     // rotRoundReachDir //optional Pos with optional values
+     // rotRoundLeaveDir //optional Pos with optional values
+ 
 diff --git a/src/main/java/emu/grasscutter/data/common/PointData.java b/src/main/java/emu/grasscutter/data/common/PointData.java
 index 1666ba1..61c0ece 100644
 --- a/src/main/java/emu/grasscutter/data/common/PointData.java
@@ -34005,7 +34045,7 @@ index 5293c25..0c7a370 100644
  
      public boolean isRewardTaken(int achievementId) {
 diff --git a/src/main/java/emu/grasscutter/game/avatar/Avatar.java b/src/main/java/emu/grasscutter/game/avatar/Avatar.java
-index 79bbba5..eb72255 100644
+index 79bbba5..414295b 100644
 --- a/src/main/java/emu/grasscutter/game/avatar/Avatar.java
 +++ b/src/main/java/emu/grasscutter/game/avatar/Avatar.java
 @@ -331,9 +331,11 @@ public class Avatar {
@@ -34051,6 +34091,19 @@ index 79bbba5..eb72255 100644
          // Set % stats
          FightProperty.forEachCompoundProperty(
                  c ->
+@@ -1302,8 +1319,10 @@ public class Avatar {
+                             this.getEquips().put(relic.getEquipSlot(), relic);
+                         });
+ 
+-        // Add costume if avatar has a costume.
+-        if (GAME_OPTIONS.trialCostumes) {
++        // Story trials use the character's default outfit for quest scenes.
++        if (this.getGrantReason() == GrantReasonOuterClass.GrantReason.GRANT_REASON_BY_QUEST.getNumber()) {
++            this.setCostume(0);
++        } else if (GAME_OPTIONS.trialCostumes) {
+             GameData.getAvatarCostumeDataItemIdMap()
+                     .values()
+                     .forEach(
 diff --git a/src/main/java/emu/grasscutter/game/avatar/AvatarStorage.java b/src/main/java/emu/grasscutter/game/avatar/AvatarStorage.java
 index 6b9bed6..bfdf55b 100644
 --- a/src/main/java/emu/grasscutter/game/avatar/AvatarStorage.java
@@ -35186,7 +35239,7 @@ index ddeb30b..069c489 100644
          this.getScene().broadcastPacket(new PacketEntityFightPropUpdateNotify(this, curEnergyProp));
          return true;
 diff --git a/src/main/java/emu/grasscutter/game/entity/EntityGadget.java b/src/main/java/emu/grasscutter/game/entity/EntityGadget.java
-index d392f8a..06dfa4f 100644
+index d392f8a..4a84df3 100644
 --- a/src/main/java/emu/grasscutter/game/entity/EntityGadget.java
 +++ b/src/main/java/emu/grasscutter/game/entity/EntityGadget.java
 @@ -12,6 +12,7 @@ import emu.grasscutter.game.entity.gadget.*;
@@ -35280,7 +35333,43 @@ index d392f8a..06dfa4f 100644
          getScene()
                  .getScriptManager()
                  .callEvent(
-@@ -578,8 +623,8 @@ public class EntityGadget extends EntityBaseGadget {
+@@ -350,6 +395,7 @@ public class EntityGadget extends EntityBaseGadget {
+                     time += points[i].getPos().computeDistance(prevpos) / points[i].getTargetVelocity();
+                     prevpos = points[i].getPos();
+                     val I = i;
++                    boolean endOfSegment = i == points.length - 1 || (i > currIndex && points[i].isReachStop());
+                     configRoute
+                             .getScheduledIndexes()
+                             .add(
+@@ -357,6 +403,12 @@ public class EntityGadget extends EntityBaseGadget {
+                                             .getScheduler()
+                                             .scheduleDelayedTask(
+                                                     () -> {
++                                                        configRoute.setStartIndex(I);
++                                                        this.position.set(points[I].getPos());
++                                                        if (endOfSegment) {
++                                                            configRoute.getScheduledIndexes().clear();
++                                                            configRoute.stopRoute(getScene());
++                                                        }
+                                                         if (points[I].isHasReachEvent() && I > currIndex) {
+                                                             this.getScene()
+                                                                     .getScriptManager()
+@@ -369,13 +421,9 @@ public class EntityGadget extends EntityBaseGadget {
+                                                                                     .setParam3(I)
+                                                                                     .setEventSource(this.getConfigId()));
+                                                         }
+-                                                        configRoute.setStartIndex(I);
+-                                                        this.position.set(points[I].getPos());
+-                                                        if (I == points.length - 1) {
+-                                                            configRoute.setStarted(false);
+-                                                        }
+                                                     },
+                                                     (int) time));
++                    if (endOfSegment) break;
+                 }
+             }
+         }
+@@ -578,8 +626,8 @@ public class EntityGadget extends EntityBaseGadget {
  
      /** Day (06:00 - 18:00) vs Night (18:00 - 06:00) according to the in-game clock. */
      private boolean isSceneDayTime() {
@@ -38727,7 +38816,7 @@ index f1f3bd9..650e6b7 100644
          }
      }
 diff --git a/src/main/java/emu/grasscutter/game/player/Player.java b/src/main/java/emu/grasscutter/game/player/Player.java
-index 023041c..4588650 100644
+index 023041c..14096a7 100644
 --- a/src/main/java/emu/grasscutter/game/player/Player.java
 +++ b/src/main/java/emu/grasscutter/game/player/Player.java
 @@ -4,6 +4,7 @@ import dev.morphia.annotations.*;
@@ -39158,7 +39247,7 @@ index 023041c..4588650 100644
          World world = new World(this);
  		world.addPlayer(this);
  		this.setProperty(PlayerProperty.PROP_PLAYER_MP_SETTING_TYPE, this.getMpSetting().getNumber(), false);
-@@ -1522,6 +1646,11 @@ public class Player implements PlayerHook, FieldFetch {
+@@ -1522,6 +1646,12 @@ public class Player implements PlayerHook, FieldFetch {
          session.send(new PacketPlayerDataNotify(this));
          session.send(new PacketStoreWeightLimitNotify());
          session.send(new PacketPlayerStoreNotify(this));
@@ -39167,10 +39256,11 @@ index 023041c..4588650 100644
 +        // ArgumentNullException and broke input. An empty 25355 creates the (empty) dictionary.
 +        session.send(new emu.grasscutter.net.packet.BasePacket(
 +                emu.grasscutter.net.packet.PacketOpcodes.ItemModuleData70Notify));
++        session.send(new PacketArtifactTransmuterStateNotify());
          session.send(new PacketAvatarDataNotify(this));
  
          this.getProgressManager().onPlayerLogin();
-@@ -1550,6 +1679,14 @@ public class Player implements PlayerHook, FieldFetch {
+@@ -1550,6 +1680,14 @@ public class Player implements PlayerHook, FieldFetch {
          this.investigationManager.onPlayerLogin();
  
          session.send(new PacketWidgetGadgetAllDataNotify());
@@ -39185,7 +39275,7 @@ index 023041c..4588650 100644
          session.send(new PacketCombineDataNotify(this.unlockedCombines));
          session.send(new PacketGetChatEmojiCollectionRsp(this.getChatEmojiIdList()));
          this.forgingManager.sendForgeDataNotify();
-@@ -1607,38 +1744,44 @@ public class Player implements PlayerHook, FieldFetch {
+@@ -1607,38 +1745,44 @@ public class Player implements PlayerHook, FieldFetch {
      }
  
      public void onLogout() {
@@ -41108,7 +41198,7 @@ index 414a8e8..755982b 100644
  
          // The second half starts with full bursts too.
 diff --git a/src/main/java/emu/grasscutter/game/world/Scene.java b/src/main/java/emu/grasscutter/game/world/Scene.java
-index 13cf392..55abb41 100644
+index 13cf392..3960655 100644
 --- a/src/main/java/emu/grasscutter/game/world/Scene.java
 +++ b/src/main/java/emu/grasscutter/game/world/Scene.java
 @@ -15,6 +15,7 @@ import emu.grasscutter.data.server.Grid;
@@ -41142,7 +41232,26 @@ index 13cf392..55abb41 100644
  import emu.grasscutter.scripts.data.ScriptArgs;
  import emu.grasscutter.server.event.entity.EntityCreationEvent;
  import emu.grasscutter.server.event.player.PlayerTeleportEvent;
-@@ -82,6 +84,31 @@ public class Scene {
+@@ -50,6 +52,7 @@ import emu.grasscutter.utils.algorithms.KahnsSort;
+ import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
+ import java.util.*;
+ import java.util.concurrent.ConcurrentHashMap;
++import java.util.concurrent.TimeUnit;
+ import java.util.concurrent.CopyOnWriteArrayList;
+ import java.util.stream.Collectors;
+ import javax.annotation.Nullable;
+@@ -74,7 +77,9 @@ public class Scene {
+     @Getter private final Set<SceneGroup> loadedGroups;
+     @Getter private final BlossomManager blossomManager;
+     private final HashSet<Integer> unlockedForces;
+-    private final long startWorldTime;
++    private final Object sceneClockLock = new Object();
++    private long sceneClockStart = System.nanoTime();
++    private long sceneClockPausedAt;
+     @Getter @Setter DungeonManager dungeonManager;
+     @Getter Int2ObjectMap<Route> sceneRoutes;
+     private Set<SpawnDataEntry.GridBlockId> loadedGridBlocks;
+@@ -82,6 +87,31 @@ public class Scene {
      @Getter @Setter private boolean dontDestroyWhenEmpty;
      @Getter private final SceneScriptManager scriptManager;
      @Getter @Setter private WorldChallenge challenge;
@@ -41174,7 +41283,57 @@ index 13cf392..55abb41 100644
      @Getter private List<DungeonSettleListener> dungeonSettleListeners;
      @Getter @Setter private int prevScene;
      @Getter @Setter private int prevScenePoint;
-@@ -672,6 +699,7 @@ public class Scene {
+@@ -89,7 +119,7 @@ public class Scene {
+     private Set<SceneNpcBornEntry> npcBornEntrySet;
+     @Getter private boolean finishedLoading = false;
+     @Getter protected int tickCount = 0;
+-    @Getter private boolean isPaused = false;
++    @Getter private volatile boolean isPaused = false;
+ 	
+ 	private static final int ICEWIND_SCENE_ID = 3;
+ 	private static final int ICEWIND_GROUP_ID = 133402002;
+@@ -505,7 +535,10 @@ public class Scene {
+         this.prevScene = 3;
+         this.sceneRoutes = GameData.getSceneRoutes(getId());
+ 
+-        this.startWorldTime = world.getWorldTime();
++        if (world.isPaused()) {
++            this.isPaused = true;
++            this.sceneClockPausedAt = this.sceneClockStart;
++        }
+ 
+         this.spawnedEntities = ConcurrentHashMap.newKeySet();
+         this.deadSpawnedEntities = ConcurrentHashMap.newKeySet();
+@@ -587,14 +620,25 @@ public class Scene {
+     }
+ 
+     public void setPaused(boolean paused) {
+-        if (this.isPaused != paused) {
++        synchronized (this.sceneClockLock) {
++            if (this.isPaused == paused) return;
++
++            long now = System.nanoTime();
++            if (paused) {
++                this.sceneClockPausedAt = now;
++            } else {
++                this.sceneClockStart += now - this.sceneClockPausedAt;
++            }
+             this.isPaused = paused;
+-            this.broadcastPacket(new PacketSceneTimeNotify(this));
+         }
++        this.broadcastPacket(new PacketSceneTimeNotify(this));
+     }
+ 
+     public int getSceneTime() {
+-        return (int) (this.getWorld().getWorldTime() - this.startWorldTime);
++        synchronized (this.sceneClockLock) {
++            long now = this.isPaused ? this.sceneClockPausedAt : System.nanoTime();
++            return (int) TimeUnit.NANOSECONDS.toMillis(now - this.sceneClockStart);
++        }
+     }
+ 
+     public int getSceneTimeSeconds() {
+@@ -672,6 +716,7 @@ public class Scene {
          }
  
          getPlayers().remove(player);
@@ -41182,7 +41341,7 @@ index 13cf392..55abb41 100644
  		if (getPlayers().isEmpty()) {
  			this.goldenWolflordWeatherActive = false;
  		}
-@@ -700,17 +728,16 @@ public class Scene {
+@@ -700,17 +745,16 @@ public class Scene {
  
      private void setupPlayerAvatars(Player player) {
  
@@ -41207,7 +41366,7 @@ index 13cf392..55abb41 100644
              player
                      .getTeamManager()
                      .getActiveTeam()
-@@ -795,11 +822,15 @@ public class Scene {
+@@ -795,11 +839,15 @@ public class Scene {
                  && this.blossomManager.isCampHarvested(gadget.getGroupId());
      }
  
@@ -41224,7 +41383,7 @@ index 13cf392..55abb41 100644
              return;
          }
          this.addEntityDirectly(entity);
-@@ -866,6 +897,7 @@ public class Scene {
+@@ -866,6 +914,7 @@ public class Scene {
  				entities.stream()
  						.filter(entity -> !this.isBlockedPmaRouteBarrierEntity(entity))
  						.filter(entity -> !this.isHarvestedBlossom(entity))
@@ -41232,7 +41391,7 @@ index 13cf392..55abb41 100644
  						.toList();
  
          if (filteredEntities.isEmpty()) {
-@@ -1150,6 +1182,10 @@ public class Scene {
+@@ -1150,6 +1199,10 @@ public class Scene {
  
  			Player host = this.getWorld().getHost();
  
@@ -41243,7 +41402,7 @@ index 13cf392..55abb41 100644
  			if (host != null && host.getDailyTaskManager() != null) {
  				host.getDailyTaskManager().onMonsterDeath(this, monster.getGroupId(), monster.getConfigId(), attackerId);
  			}
-@@ -1215,6 +1251,7 @@ public class Scene {
+@@ -1215,6 +1268,7 @@ public class Scene {
  	}
  
      public void onTick() {
@@ -41251,7 +41410,7 @@ index 13cf392..55abb41 100644
  
          if (this.getSceneType() == SceneType.SCENE_HOME_WORLD
                  || this.getSceneType() == SceneType.SCENE_HOME_ROOM) {
-@@ -1254,6 +1291,10 @@ public class Scene {
+@@ -1254,6 +1308,10 @@ public class Scene {
          if (challenge != null) {
              challenge.onCheckTimeOut();
          }
@@ -41262,7 +41421,7 @@ index 13cf392..55abb41 100644
  
          var sceneTime = getSceneTimeSeconds();
  
-@@ -1617,6 +1658,7 @@ public class Scene {
+@@ -1617,6 +1675,7 @@ public class Scene {
  			var filteredToAdd =
  					toAdd.stream()
  							.filter(entity -> !this.isBlockedPmaRouteBarrierEntity(entity))
@@ -41270,7 +41429,7 @@ index 13cf392..55abb41 100644
  							.toList();
  
  			if (!filteredToAdd.isEmpty()) {
-@@ -2122,6 +2164,16 @@ public class Scene {
+@@ -2122,6 +2181,16 @@ public class Scene {
          if (challenge != null && group.id == challenge.getGroup().id) {
              challenge.fail();
          }
@@ -41287,7 +41446,7 @@ index 13cf392..55abb41 100644
  
          scriptManager.getLoadedGroupSetPerBlock().get(block.id).remove(group);
          this.loadedGroups.remove(group);
-@@ -2229,19 +2281,24 @@ public class Scene {
+@@ -2229,19 +2298,24 @@ public class Scene {
          var sceneNpcBornCanidates =
                  npcList.stream().filter(i -> !this.npcBornEntrySet.contains(i)).toList();
  
@@ -41368,7 +41527,7 @@ index bc65ae1..22b5ad8 100644
  
      public BasePacket buildHeader(int clientSequence) {
 diff --git a/src/main/java/emu/grasscutter/net/packet/PacketOpcodes.java b/src/main/java/emu/grasscutter/net/packet/PacketOpcodes.java
-index c8a8d30..5d6920f 100644
+index c8a8d30..3345c87 100644
 --- a/src/main/java/emu/grasscutter/net/packet/PacketOpcodes.java
 +++ b/src/main/java/emu/grasscutter/net/packet/PacketOpcodes.java
 @@ -301,7 +301,7 @@ public final class PacketOpcodes {
@@ -41484,21 +41643,22 @@ index c8a8d30..5d6920f 100644
      public static final int DailyTaskFilterCityRsp = 3571;
      public static final int DailyTaskProgressNotify = 23872;
      public static final int DailyTaskScoreRewardNotify = 4079;
-@@ -1820,6 +1826,8 @@ public final class PacketOpcodes {
+@@ -1820,6 +1826,9 @@ public final class PacketOpcodes {
      public static final int _StrangerChatReq = 22431;
      public static final int _StrangerChatRsp = 26174;
      public static final int _TakeAllForgeOutputRsp = 21083;
 +    public static final int TakeAllForgeOutputReq = 25566; // SB-40: identified on the wire (empty, sent on "Claim All")
 +    public static final int ItemModuleData70Notify = 25355; // SB-30: 7.0 item data notify, tested live (name unknown)
++    public static final int ArtifactTransmuterStateNotify = 26781;
      public static final int _TakeBeyondBattlePassMissionPointReq = 28026;
      public static final int _TakeBeyondBattlePassMissionPointRsp = 2255;
      public static final int _TakeBeyondBattlePassRewardReq = 421;
 diff --git a/src/main/java/emu/grasscutter/net/packet/WireRemap.java b/src/main/java/emu/grasscutter/net/packet/WireRemap.java
 new file mode 100644
-index 0000000..3a12578
+index 0000000..bdf9949
 --- /dev/null
 +++ b/src/main/java/emu/grasscutter/net/packet/WireRemap.java
-@@ -0,0 +1,131 @@
+@@ -0,0 +1,132 @@
 +package emu.grasscutter.net.packet;
 +
 +import emu.grasscutter.Grasscutter;
@@ -41535,6 +41695,7 @@ index 0000000..3a12578
 +    static {
 +        // server field, client field
 +        send(PacketOpcodes.SceneDataNotify, 1, 9); // map_layer_info
++        send(PacketOpcodes.WindSeedType1Notify, 11, 6); // payload
 +        send(PacketOpcodes.BuyGoodsRsp, 11, 5, 5, 8, 15, 14); // retcode, goods, goods_list
 +        send(PacketOpcodes.GetWidgetSlotRsp, 12, 8, 14, 15); // retcode, slot_list
 +        send(PacketOpcodes._GetWidgetQuickSlotListRsp, 1, 15, 4, 12); // material_id_list, retcode
@@ -41716,7 +41877,7 @@ index d43691b..bcbcae5 100644
      }
  }
 diff --git a/src/main/java/emu/grasscutter/scripts/ScriptLib.java b/src/main/java/emu/grasscutter/scripts/ScriptLib.java
-index e7acbae..2639529 100644
+index e7acbae..78da150 100644
 --- a/src/main/java/emu/grasscutter/scripts/ScriptLib.java
 +++ b/src/main/java/emu/grasscutter/scripts/ScriptLib.java
 @@ -4,6 +4,8 @@ import emu.grasscutter.Grasscutter;
@@ -42376,7 +42537,19 @@ index e7acbae..2639529 100644
  
          val entity = getSceneScriptManager().getScene().getEntityByConfigId(entityConfigId, getCurrentGroup().get().id);
          if (entity == null) {
-@@ -1310,20 +1462,42 @@ public class ScriptLib {
+@@ -1288,7 +1440,10 @@ public class ScriptLib {
+ 
+         var routeConfig = entityGadget.getRouteConfig();
+         if (!(routeConfig instanceof ConfigRoute)) {
+-            routeConfig = new ConfigRoute((entityGadget).getMetaGadget());
++            var metaGadget = entityGadget.getMetaGadget();
++            routeConfig = metaGadget == null
++                    ? new ConfigRoute(entityGadget.getRotation().clone(), false, false, 0)
++                    : new ConfigRoute(metaGadget);
+             entityGadget.setRouteConfig(routeConfig);
+         }
+ 
+@@ -1310,20 +1465,42 @@ public class ScriptLib {
      }
  
      public int SetPlayerInteractOption(String var1) {
@@ -42426,7 +42599,7 @@ index e7acbae..2639529 100644
          return 0;
      }
  
-@@ -1393,7 +1567,7 @@ public class ScriptLib {
+@@ -1393,7 +1570,7 @@ public class ScriptLib {
      }
  
      public int ShowClientGuide(String guideName) {
@@ -42435,7 +42608,7 @@ index e7acbae..2639529 100644
          if (GameData.getGuideTriggerDataStringMap().get(guideName) != null) {
  
              return 1;
-@@ -1408,26 +1582,53 @@ public class ScriptLib {
+@@ -1408,26 +1585,53 @@ public class ScriptLib {
          return 0;
      }
  
@@ -42497,7 +42670,7 @@ index e7acbae..2639529 100644
  
          return 0;
      }
-@@ -1443,21 +1644,30 @@ public class ScriptLib {
+@@ -1443,21 +1647,30 @@ public class ScriptLib {
      }
  
      public int StartSealBattle(int gadgetId, LuaTable var2) {
@@ -42536,7 +42709,7 @@ index e7acbae..2639529 100644
      }
  
      public int StopPlatform(int configId) {
-@@ -1471,7 +1681,7 @@ public class ScriptLib {
+@@ -1471,7 +1684,7 @@ public class ScriptLib {
      }
  
      public int TowerCountTimeStatus(int isDone, int var2) {
@@ -42545,7 +42718,7 @@ index e7acbae..2639529 100644
  
          return 0;
      }
-@@ -1489,7 +1699,7 @@ public class ScriptLib {
+@@ -1489,7 +1702,7 @@ public class ScriptLib {
      }
  
      public int TransPlayerToPos(LuaTable var1) {
@@ -42554,7 +42727,7 @@ index e7acbae..2639529 100644
  
          var targetsTable = var1.get("uid_list");
          var pos = var1.get("pos");
-@@ -1512,22 +1722,26 @@ public class ScriptLib {
+@@ -1512,22 +1725,26 @@ public class ScriptLib {
              return 2;
          }
  
@@ -42591,7 +42764,7 @@ index e7acbae..2639529 100644
  
          return 0;
      }
-@@ -1536,10 +1750,13 @@ public class ScriptLib {
+@@ -1536,10 +1753,13 @@ public class ScriptLib {
  
          logger.debug("[LUA] Call UnfreezeGroupLimit with {}", dungeonEntryId);
  
@@ -42609,7 +42782,7 @@ index e7acbae..2639529 100644
  
          return 0;
      }
-@@ -1581,7 +1798,7 @@ public class ScriptLib {
+@@ -1581,7 +1801,7 @@ public class ScriptLib {
      }
  
      public int UnlockFloatSignal(int groupId, int gadgetSignalId) {
@@ -42618,7 +42791,7 @@ index e7acbae..2639529 100644
  
          return 0;
      }
-@@ -1592,31 +1809,29 @@ public class ScriptLib {
+@@ -1592,31 +1812,29 @@ public class ScriptLib {
          return 0;
      }
  
@@ -42656,7 +42829,7 @@ index e7acbae..2639529 100644
  
          return 0;
      }
-@@ -1632,7 +1847,7 @@ public class ScriptLib {
+@@ -1632,7 +1850,7 @@ public class ScriptLib {
      }
  
      public int GetSeaLampActivityPhase() {
@@ -45141,6 +45314,45 @@ index 0000000..a9c92fd
 +        setData(data.toByteArray());
 +    }
 +}
+diff --git a/src/main/java/emu/grasscutter/server/packet/send/PacketArtifactTransmuterStateNotify.java b/src/main/java/emu/grasscutter/server/packet/send/PacketArtifactTransmuterStateNotify.java
+new file mode 100644
+index 0000000..3699011
+--- /dev/null
++++ b/src/main/java/emu/grasscutter/server/packet/send/PacketArtifactTransmuterStateNotify.java
+@@ -0,0 +1,33 @@
++package emu.grasscutter.server.packet.send;
++
++import com.google.protobuf.CodedOutputStream;
++import emu.grasscutter.net.packet.BasePacket;
++import emu.grasscutter.net.packet.PacketOpcodes;
++import java.io.ByteArrayOutputStream;
++import java.io.IOException;
++import java.io.UncheckedIOException;
++import java.time.Duration;
++import java.time.Instant;
++
++public final class PacketArtifactTransmuterStateNotify extends BasePacket {
++    private static final long CYCLE_START = Instant.parse("2026-08-12T04:00:00Z").getEpochSecond();
++    private static final long CYCLE_SECONDS = Duration.ofDays(42).toSeconds();
++
++    public PacketArtifactTransmuterStateNotify() {
++        super(PacketOpcodes.ArtifactTransmuterStateNotify);
++
++        long elapsed = Math.max(0, Instant.now().getEpochSecond() - CYCLE_START);
++        int cycleId = Math.toIntExact(elapsed / CYCLE_SECONDS + 1);
++        long cycleEnd = CYCLE_START + cycleId * CYCLE_SECONDS;
++        var bytes = new ByteArrayOutputStream();
++        var output = CodedOutputStream.newInstance(bytes);
++        try {
++            output.writeUInt32(8, cycleId);
++            output.writeUInt32(15, (int) cycleEnd);
++            output.flush();
++        } catch (IOException e) {
++            throw new UncheckedIOException(e);
++        }
++        this.setData(bytes.toByteArray());
++    }
++}
 diff --git a/src/main/java/emu/grasscutter/server/packet/send/PacketAvatarExpeditionAllDataRsp.java b/src/main/java/emu/grasscutter/server/packet/send/PacketAvatarExpeditionAllDataRsp.java
 index 1ada85f..f7dbcdd 100644
 --- a/src/main/java/emu/grasscutter/server/packet/send/PacketAvatarExpeditionAllDataRsp.java
@@ -46273,6 +46485,104 @@ index 0000000..2cd5c95
 +        return packet;
 +    }
 +}
+diff --git a/src/main/java/emu/grasscutter/tools/Tools.java b/src/main/java/emu/grasscutter/tools/Tools.java
+index 00c9e52..077b997 100644
+--- a/src/main/java/emu/grasscutter/tools/Tools.java
++++ b/src/main/java/emu/grasscutter/tools/Tools.java
+@@ -42,13 +42,16 @@ public final class Tools {
+      * @throws Exception If an error occurs while generating the handbooks.
+      */
+     public static void createGmHandbooks(boolean message) throws Exception {
+-        // Check if the GM Handbook directory exists.
+-        val handbookDir = new File("GM Handbook");
+-        if (handbookDir.exists()) return;
+-
+-        val languages = Language.TextStrings.getLanguages();
++        var handbookDir = Path.of("GM Handbook");
++        var versionFile = handbookDir.resolve(".version");
++        var handbookVersion = "2";
++        if (Files.isRegularFile(versionFile) && Files.readString(versionFile).equals(handbookVersion)
++                && TextStrings.LIST_LANGUAGES.stream()
++                        .allMatch(language -> Files.isRegularFile(
++                                handbookDir.resolve("GM Handbook - " + language + ".txt")))) return;
+ 
+         ResourceLoader.loadAll();
++        val languages = TextStrings.getLanguages();
+         val mainQuestTitles =
+                 new Int2IntRBTreeMap(
+                         GameData.getMainQuestDataMap().int2ObjectEntrySet().stream()
+@@ -196,19 +199,12 @@ public final class Tools {
+                                     data.getDescTextMapHash());
+                         });
+ 
+-        // Write txt files
++        Files.createDirectories(handbookDir);
+         for (int i = 0; i < TextStrings.NUM_LANGUAGES; i++) {
+-            File GMHandbookOutputpath = new File("./GM Handbook");
+-            GMHandbookOutputpath.mkdir();
+-            final String fileName =
+-                    "./GM Handbook/GM Handbook - %s.txt".formatted(TextStrings.ARR_LANGUAGES[i]);
+-            try (PrintWriter writer =
+-                    new PrintWriter(
+-                            new OutputStreamWriter(new FileOutputStream(fileName), StandardCharsets.UTF_8),
+-                            false)) {
+-                writer.write(handbookBuilders.get(i).toString());
+-            }
++            var file = handbookDir.resolve("GM Handbook - " + TextStrings.ARR_LANGUAGES[i] + ".txt");
++            Files.writeString(file, handbookBuilders.get(i).toString(), StandardCharsets.UTF_8);
+         }
++        Files.writeString(versionFile, handbookVersion);
+ 
+         if (message) Grasscutter.getLogger().info("GM Handbooks generated!");
+     }
+diff --git a/src/main/java/emu/grasscutter/utils/lang/Language.java b/src/main/java/emu/grasscutter/utils/lang/Language.java
+index 3efc4a6..da6b80f 100644
+--- a/src/main/java/emu/grasscutter/utils/lang/Language.java
++++ b/src/main/java/emu/grasscutter/utils/lang/Language.java
+@@ -22,7 +22,7 @@ import lombok.EqualsAndHashCode;
+ 
+ public final class Language {
+     private static final Map<String, Language> cachedLanguages = new ConcurrentHashMap<>();
+-    private static final int TEXTMAP_CACHE_VERSION = 0x9CCACE04;
++    private static final int TEXTMAP_CACHE_VERSION = 0x9CCACE05;
+     private static final Pattern textMapKeyValueRegex = Pattern.compile("\"(\\d+)\": \"(.+)\"");
+     private static final Path TEXTMAP_CACHE_PATH = getCachePath("TextMap/TextMapCache.bin");
+     private static boolean scannedTextmaps =
+@@ -222,10 +222,19 @@ public final class Language {
+     }
+ 
+     private static Int2ObjectMap<String> loadTextMapFile(String language, IntSet nameHashes) {
+-        Int2ObjectMap<String> output = new Int2ObjectOpenHashMap<>();
++        var strings = readTextMapFile("TextMap" + language, nameHashes);
++        var medium = readTextMapFile("TextMap_Medium" + language, nameHashes);
++        medium.int2ObjectEntrySet().forEach(entry -> strings.putIfAbsent(entry.getIntKey(), entry.getValue()));
++        return strings;
++    }
++
++    private static Int2ObjectMap<String> readTextMapFile(String fileName, IntSet nameHashes) {
++        var path = getResourcePath("TextMap/" + fileName + ".json");
++        if (!Files.isRegularFile(path)) return new Int2ObjectOpenHashMap<>();
++
+         try (BufferedReader file =
+                 Files.newBufferedReader(
+-                        getResourcePath("TextMap/TextMap" + language + ".json"), StandardCharsets.UTF_8)) {
++                        path, StandardCharsets.UTF_8)) {
+             Matcher matcher = textMapKeyValueRegex.matcher("");
+             return new Int2ObjectOpenHashMap<>(
+                     file.lines()
+@@ -241,10 +250,10 @@ public final class Language {
+                                             m -> (int) Long.parseLong(m.group(1)),
+                                             m -> m.group(2).replace("\\\"", "\""))));
+         } catch (Exception e) {
+-            Grasscutter.getLogger().error("Error loading textmap: " + language);
++            Grasscutter.getLogger().error("Error loading textmap: " + fileName);
+             Grasscutter.getLogger().error(e.toString());
+         }
+-        return output;
++        return new Int2ObjectOpenHashMap<>();
+     }
+ 
+     private static Int2ObjectMap<TextStrings> loadTextMapFiles(IntSet nameHashes) {
 diff --git a/src/main/resources/defaults/data/gacha/records.html b/src/main/resources/defaults/data/gacha/records.html
 index f1ef459..7313afc 100644
 --- a/src/main/resources/defaults/data/gacha/records.html
