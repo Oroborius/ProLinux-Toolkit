@@ -3,9 +3,9 @@
 A self-hosted Genshin Impact **7.0.0 (global PC client)** private server, packaged as a patch
 source for [GI-PS-Launcher](https://git.wyrd.games/oroborius/GI-PS-Launcher). This repo is:
 
-- **the LunaGC server** = upstream [LunaGC-Renewed](https://github.com/Merprose2/LunaGC-Renewed)
-  pinned to `136c3f1` (branch `7.0`) + [LunaGCR-Resources](https://github.com/Merprose2/LunaGCR-Resources)
-  pinned to `a64cf90`, plus **our patch series** in [`server-patches/`](server-patches/);
+- **the LunaGC server** = our fork [oroborius/LunaGC-Renewed](https://git.wyrd.games/oroborius/LunaGC-Renewed)
+  (a fork of upstream [LunaGC-Renewed](https://github.com/Merprose2/LunaGC-Renewed) `136c3f1`, with our 7.0
+  fixes as ordinary commits) + [LunaGCR-Resources](https://github.com/Merprose2/LunaGCR-Resources) pinned to `a64cf90`;
 - **the paired client patches** for that server, one per platform, shipped in [`patch/`](patch/)
   and pinned by sha256:
   - Windows: `patch/windows/Astrolabe.dll` (xeondev's encryption patch) —
@@ -66,14 +66,14 @@ else's server, steps 1 and 3 are all you need. More detail:
 
 | Section | What the launcher does with it |
 |---|---|
-| `[server]` | fetches LunaGC-Renewed @ `136c3f1` and the resources @ `a64cf90` into `<install>/server`, then runs `build` there: `git apply server-patches/0001-lunagc-prolinux.patch` (skipped if already applied), `bin/remove-openstates.py … 6101` (Miliastra fix), `./gradlew jar` → `LunaGC-7.0.jar`. `config_set` (region `os_usa`, questing on, no encryption) is applied to `config.json` by `run-server`. |
+| `[server]` | fetches our fork [oroborius/LunaGC-Renewed](https://git.wyrd.games/oroborius/LunaGC-Renewed) and the resources @ `a64cf90` into `<install>/server`, then runs `build` there: `bin/remove-openstates.py … 6101` (Miliastra fix), `bin/fix-resources.py`, `./gradlew jar` → `LunaGC-7.0.jar`. `config_set` (region `os_usa`, questing on, no encryption) is applied to `config.json` by `run-server`. |
 | `[patch:windows]` | `repo:patch/windows/Astrolabe.dll` → `GenshinImpact_Data/Plugins/Astrolabe.dll`, sha256-pinned |
 | `[patch:linux]` | `repo:patch/linux/Astrolabe.wine.dll` → `GenshinImpact_Data/Plugins/Astrolabe.dll`, sha256-pinned, plus the tools (`Game.sh`, `bin/secsrv.py`, `bin/hostredirect.c`, …) |
 | `[linux]` | dwproton runner, Wine Mono, DXVK (sha256-pinned) and the security-file fetch step |
 
-### Server patch series (`server-patches/0001-lunagc-prolinux.patch`)
+### Server fork ([oroborius/LunaGC-Renewed](https://git.wyrd.games/oroborius/LunaGC-Renewed))
 
-Applies with `git apply` on top of upstream `136c3f1` (only `src/` and `build.gradle`):
+A fork of upstream `136c3f1` carrying our 7.0 server fixes as ordinary, readable commits (no patch blob). Highlights:
 - `/banner` command, banner frames and timed banner rotation/pinning (`BannerCommand`, `BannerFrames`,
   `BannerRotationState`, `GachaSystem`, `GachaBanner`, en-US strings, a unit test);
 - every `GadgetInteractReq` gets a reply (item/orb pickups, gather points, gatherable animals, missing
@@ -84,7 +84,7 @@ Applies with `git apply` on top of upstream `136c3f1` (only `src/` and `build.gr
 Resource fix: `bin/remove-openstates.py <OpenStateConfigData.json> <ids…>` removes open states by id
 (idempotent); the cfg uses it to drop open state `6101`.
 
-To use the patch by hand: `git -C <LunaGC-Renewed checkout @ 136c3f1> apply server-patches/0001-lunagc-prolinux.patch`.
+To build by hand: clone the fork, drop the resources into `resources/`, and `./gradlew jar` (see `patcher.cfg [server]`).
 
 The manual setup below (`Server.sh` / `Game.sh`) still works on its own.
 
@@ -167,7 +167,7 @@ buttons stay instant.
   bin/        secsrv.py  hostredirect.c  make-wine-patch.py  padproxy.py
               mongodb.sh  prefix-setup.sh  fetch-security-file.sh
   secfile/    nsswitch.conf  hosts  cert.pem key.pem OSRELWin7.1.0.bin   (last 3 you generate/fetch)
-  server/     <- LunaGC-Renewed @ 136c3f1 + server-patches/ applied, built (LunaGC-7.0.jar, config.json, resources/,
+  server/     <- our LunaGC-Renewed fork, built (LunaGC-7.0.jar, config.json, resources/,
               patch/Astrolabe.dll = this repo's patch/windows/Astrolabe.dll; Game.sh makes the .wine.dll from it)
   game/       <- your 7.0.0 client (GenshinImpact.exe, GenshinImpact_Data/, mhypbase.dll, ...)
   wine/       <- a dawn-winery runner, e.g. dwproton-11.0-17-x86_64/
