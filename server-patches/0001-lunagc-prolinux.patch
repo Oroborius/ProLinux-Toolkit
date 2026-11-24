@@ -40223,10 +40223,148 @@ index e0fdd7d..5238be4 100644
                          if (result) {
                              getOwner().getSession().send(new PacketQuestProgressUpdateNotify(subQuestWithCond));
 diff --git a/src/main/java/emu/grasscutter/game/quest/GameQuest.java b/src/main/java/emu/grasscutter/game/quest/GameQuest.java
-index 63cc1c6..93a7d20 100644
+index 63cc1c6..e3a7349 100644
 --- a/src/main/java/emu/grasscutter/game/quest/GameQuest.java
 +++ b/src/main/java/emu/grasscutter/game/quest/GameQuest.java
-@@ -300,9 +300,6 @@ public class GameQuest {
+@@ -6,6 +6,8 @@ import emu.grasscutter.data.GameData;
+ import emu.grasscutter.data.excels.*;
+ import emu.grasscutter.data.excels.quest.QuestData;
+ import emu.grasscutter.game.dungeons.enums.DungeonPassConditionType;
++import emu.grasscutter.game.entity.EntityGadget;
++import emu.grasscutter.game.world.Position;
+ import emu.grasscutter.game.player.Player;
+ import emu.grasscutter.game.props.ActionReason;
+ import emu.grasscutter.game.quest.enums.*;
+@@ -41,6 +43,9 @@ public class GameQuest {
+     @Getter private Map<String, Boolean> triggers;
+     private transient Bindings bindings;
+ 
++    /** Entity ids of gadgets spawned from this sub-quest's share-config placements. */
++    @Transient private transient List<Integer> questGadgetEntityIds;
++
+     @Deprecated // Morphia only. Do not use.
+     public GameQuest() {}
+ 
+@@ -109,6 +114,7 @@ public class GameQuest {
+             Grasscutter.getLogger().debug("Quest {} is started", subQuestId);
+         }
+ 
++        this.spawnQuestGadgets();
+         this.save();
+     }
+ 
+@@ -138,6 +144,86 @@ public class GameQuest {
+         return "";
+     }
+ 
++    /**
++     * Spawn the gadgets this sub-quest places through its share-config ({@code quest_data}) block -
++     * e.g. the wind currents a gliding exam lays out. These are server-authoritative entities the
++     * client cannot create on its own, so without this the course never appears. NPCs are already
++     * provided by the scene, so only gadgets are spawned here. Removed again when the quest leaves
++     * its active state (finish, fail or rewind).
++     */
++    private void spawnQuestGadgets() {
++        this.removeQuestGadgets();
++        var data = GameData.getTeleportDataMap().get(this.subQuestId);
++        if (data == null || data.getGadgets() == null || data.getGadgets().isEmpty()) {
++            return;
++        }
++        var scene = getOwner().getScene();
++        if (scene == null) {
++            return;
++        }
++        for (var gadget : data.getGadgets()) {
++            if (gadget.getScene_id() != scene.getId()) {
++                continue;
++            }
++            var posRot = resolveDummyPoint(gadget.getScene_id(), gadget.getPos());
++            if (posRot == null) {
++                continue;
++            }
++            var entity = new EntityGadget(scene, gadget.getId(), posRot[0], posRot[1]);
++            scene.addEntity(entity);
++            if (this.questGadgetEntityIds == null) {
++                this.questGadgetEntityIds = new ArrayList<>();
++            }
++            this.questGadgetEntityIds.add(entity.getId());
++        }
++    }
++
++    /** Remove any gadgets previously spawned for this sub-quest. */
++    private void removeQuestGadgets() {
++        if (this.questGadgetEntityIds == null || this.questGadgetEntityIds.isEmpty()) {
++            return;
++        }
++        var scene = getOwner().getScene();
++        if (scene != null) {
++            for (int entityId : this.questGadgetEntityIds) {
++                var entity = scene.getEntityById(entityId);
++                if (entity != null) {
++                    scene.removeEntity(entity);
++                }
++            }
++        }
++        this.questGadgetEntityIds.clear();
++    }
++
++    /** Resolve a named dummy point of a scene to a position/rotation pair. */
++    private static Position[] resolveDummyPoint(int sceneId, String name) {
++        if (name == null) {
++            return null;
++        }
++        var fullGlobals =
++                GameData.getScriptSceneDataMap().get("flat.luas.scenes.full_globals.lua.json");
++        if (fullGlobals == null) {
++            return null;
++        }
++        var dummyScript =
++                fullGlobals.getScriptObjectList().get(sceneId + "/scene" + sceneId + "_dummy_points.lua");
++        if (dummyScript == null || dummyScript.getDummyPoints() == null) {
++            return null;
++        }
++        var map = dummyScript.getDummyPoints();
++        var pos = map.get(name + ".pos");
++        var rot = map.get(name + ".rot");
++        if (pos == null || pos.size() < 3) {
++            return null;
++        }
++        Position position = new Position(pos.get(0), pos.get(1), pos.get(2));
++        Position rotation =
++                (rot != null && rot.size() >= 3)
++                        ? new Position(rot.get(0), rot.get(1), rot.get(2))
++                        : new Position(0, 0, 0);
++        return new Position[] {position, rotation};
++    }
++
+     public Player getOwner() {
+         return this.getMainQuest().getOwner();
+     }
+@@ -158,6 +244,7 @@ public class GameQuest {
+     public boolean clearProgress(boolean notifyDelete) {
+         // TODO improve
+         var oldState = state;
++        this.removeQuestGadgets();
+         if (questData.getAcceptCond() != null && questData.getAcceptCond().size() != 0) {
+             this.getMainQuest()
+                     .getQuestManager()
+@@ -217,6 +304,7 @@ public class GameQuest {
+             this.state = QuestState.QUEST_STATE_FINISHED;
+         }
+         this.finishTime = Utils.getCurrentSeconds();
++        this.removeQuestGadgets();
+ 
+         this.getOwner().sendPacket(new PacketQuestListUpdateNotify(this));
+ 
+@@ -271,6 +359,7 @@ public class GameQuest {
+     public void fail() {
+         this.state = QuestState.QUEST_STATE_FAILED;
+         this.finishTime = Utils.getCurrentSeconds();
++        this.removeQuestGadgets();
+ 
+         this.getOwner().sendPacket(new PacketQuestListUpdateNotify(this));
+ 
+@@ -300,9 +389,6 @@ public class GameQuest {
                          });
          boolean didRewind = clearProgress(notifyDelete);
          // Only re-start if the quest actually had progress to clear.
@@ -40521,6 +40659,18 @@ index a8e4228..1364ce8 100644
                      cancelAdd = true;
                      break;
                  }
+diff --git a/src/main/java/emu/grasscutter/game/quest/TeleportData.java b/src/main/java/emu/grasscutter/game/quest/TeleportData.java
+index 83c143f..51b6bc3 100644
+--- a/src/main/java/emu/grasscutter/game/quest/TeleportData.java
++++ b/src/main/java/emu/grasscutter/game/quest/TeleportData.java
+@@ -30,6 +30,7 @@ public class TeleportData {
+     @Data
+     public static class Gadget {
+         private int id;
++        private int scene_id;
+         private String pos;
+     }
+ }
 diff --git a/src/main/java/emu/grasscutter/game/quest/content/ContentGadgetStateChange.java b/src/main/java/emu/grasscutter/game/quest/content/ContentGadgetStateChange.java
 new file mode 100644
 index 0000000..2a96e05
@@ -40718,6 +40868,59 @@ index f3ce467..d841c9c 100644
                                      }
                                  });
              }
+diff --git a/src/main/java/emu/grasscutter/game/stygian/StygianOnslaughtManager.java b/src/main/java/emu/grasscutter/game/stygian/StygianOnslaughtManager.java
+index e54829b..eb4d407 100644
+--- a/src/main/java/emu/grasscutter/game/stygian/StygianOnslaughtManager.java
++++ b/src/main/java/emu/grasscutter/game/stygian/StygianOnslaughtManager.java
+@@ -69,9 +69,6 @@ public final class StygianOnslaughtManager extends BasePlayerManager {
+     /** first_day_start_time = begin_time - 6h on the official ActivityInfo. */
+     private static final int FIRST_DAY_START_OFFSET = 21600;
+ 
+-    private static final int WATCHER_ID_TOTAL = 1526911;
+-    private static final int WATCHER_TOTAL_PROGRESS = 1200;
+-
+     // Arena (scene 30003, group 230003001)
+     private static final int ARENA_GROUP_ID = 230003001;
+     private static final int GADGET_PEDESTAL = 70330994; // config 1013 - center pedestal
+@@ -1242,14 +1239,15 @@ public final class StygianOnslaughtManager extends BasePlayerManager {
+                         .setDIEFHMGFNIJ(OFFICIAL_INFO_FLAG)
+                         .setLeyLineChallengeDetailInfo(detail);
+ 
+-        // watcher progress: total (1526911) + per-level watchers 1526901-1526907. The official
+-        // capture carries total_progress; cur_progress is mirrored so both UI paths render.
+-        addWatcherInfo(activityInfo, WATCHER_ID_TOTAL, WATCHER_TOTAL_PROGRESS);
+-        for (int d = 1; d <= 6; d++) {
+-            addWatcherInfo(activityInfo, 1526900 + d, this.completedRounds.getOrDefault(d, 0));
++        // Event reward marker: report the player's stored watcher progress (real cur/total and the
++        // persisted claim flag) instead of cur == total for every watcher. Reporting every reward as
++        // finished-but-unclaimed left the Events list permanently flagged with an unclaimed-reward
++        // marker that the player could never clear. finishRound() keeps these watchers up to date.
++        var storedActivity =
++                player.getActivityManager().getPlayerActivityDataMap().get(ACTIVITY_ID);
++        if (storedActivity != null) {
++            activityInfo.addAllWatcherInfoList(storedActivity.getAllWatcherInfoList());
+         }
+-        // 1526907 (param "6"): shares the difficulty-6 completion counter
+-        addWatcherInfo(activityInfo, 1526907, this.completedRounds.getOrDefault(6, 0));
+ 
+         for (int id : EARLIEST_SCHEDULE_IDS) {
+             activityInfo.addBFIDMPPFHHC(id);
+@@ -1261,15 +1259,6 @@ public final class StygianOnslaughtManager extends BasePlayerManager {
+         return activityInfo.build();
+     }
+ 
+-    private static void addWatcherInfo(
+-            ActivityInfoOuterClass.ActivityInfo.Builder activityInfo, int watcherId, int progress) {
+-        activityInfo.addWatcherInfoList(
+-                ActivityWatcherInfoOuterClass.ActivityWatcherInfo.newBuilder()
+-                        .setWatcherId(watcherId)
+-                        .setCurProgress(progress)
+-                        .setTotalProgress(progress));
+-    }
+-
+     /** ActivityInfoNotify packet for activity 5269 with the ley_line_challenge_detail_info payload. */
+     private BasePacket buildActivityInfoNotify() {
+         return new BasePacket(PacketOpcodes.ActivityInfoNotify) {
 diff --git a/src/main/java/emu/grasscutter/game/systems/AnnouncementSystem.java b/src/main/java/emu/grasscutter/game/systems/AnnouncementSystem.java
 index 07caab3..eb53786 100644
 --- a/src/main/java/emu/grasscutter/game/systems/AnnouncementSystem.java
