@@ -1,10 +1,10 @@
 # ProLinux Toolkit
 
 The **Linux/Wine toolkit** for a self-hosted Genshin Impact **7.0.0 (global PC client)** private server,
-consumed by [GI-PS-Launcher](https://git.wyrd.games/oroborius/GI-PS-Launcher). This repo provides the client
+consumed by [GI-PS-Launcher](https://github.com/Oroborius/GI-PS-Launcher). This repo provides the client
 patches, launch/host scripts and the security-file stand-in; the server itself lives in a separate fork. In full:
 
-- **the server** it runs = our fork [oroborius/LunaGC-Renewed](https://git.wyrd.games/oroborius/LunaGC-Renewed)
+- **the server** it runs = our fork [oroborius/LunaGC-Renewed](https://github.com/Oroborius/LunaGC-Renewed)
   (a fork of upstream [LunaGC-Renewed](https://github.com/Merprose2/LunaGC-Renewed) `136c3f1`, with our 7.0
   fixes as ordinary commits) + [LunaGCR-Resources](https://github.com/Merprose2/LunaGCR-Resources) pinned to `a64cf90`;
 - **the paired client patches** for that server, one per platform, shipped in [`patch/`](patch/)
@@ -30,8 +30,8 @@ sha256sum /tmp/Astrolabe.wine.dll   # 105a7241…3449
 ## Install: use GI-PS-Launcher
 
 Downloading the client, patching it and running everything is done by
-**[GI-PS-Launcher](https://git.wyrd.games/oroborius/GI-PS-Launcher)** (Windows `.exe` / Linux
-AppImage on its [Releases](https://git.wyrd.games/oroborius/GI-PS-Launcher/releases) page). It reads
+**[GI-PS-Launcher](https://github.com/Oroborius/GI-PS-Launcher)** (Windows `.exe` / Linux
+AppImage on its [Releases](https://github.com/Oroborius/GI-PS-Launcher/releases) page). It reads
 this repo's `patcher.cfg`, installs the client patch for your platform (Linux: also the Wine runner
 and prefix), and can build and host the server described here.
 
@@ -39,7 +39,7 @@ First time:
 
 1. **Game library** tab: download `7.0.0` (official, or *Add mirror URL…* for a mirror), or
    *Add existing…* if you already have the game.
-2. **Patches** tab: paste `https://git.wyrd.games/oroborius/ProLinux-Toolkit` into
+2. **Patches** tab: paste `https://github.com/Oroborius/ProLinux-Toolkit` into
    *Git repo URL* and click **Validate + add**. Select it, pick your game version, click **Install patch** and confirm.
 3. Only if you want to host the server yourself: click **Build local server** (Patches tab) and
    wait for *ready*.
@@ -61,18 +61,18 @@ When this repo gets new commits:
 
 Your save (the server's database) and its `config.json` are kept. If you only play on someone
 else's server, steps 1 and 3 are all you need. More detail:
-[GI-PS-Launcher → Updating, step by step](https://git.wyrd.games/oroborius/GI-PS-Launcher#updating-step-by-step).
+[GI-PS-Launcher → Updating, step by step](https://github.com/Oroborius/GI-PS-Launcher#updating-step-by-step).
 
 ### What `patcher.cfg` does
 
 | Section | What the launcher does with it |
 |---|---|
-| `[server]` | fetches our fork [oroborius/LunaGC-Renewed](https://git.wyrd.games/oroborius/LunaGC-Renewed) and the resources @ `a64cf90` into `<install>/server`, then runs `build` there: `bin/remove-openstates.py … 6101` (Miliastra fix), `bin/fix-resources.py`, `./gradlew jar` → `LunaGC-7.0.jar`. `config_set` (region `os_usa`, questing on, no encryption) is applied to `config.json` by `run-server`. |
+| `[server]` | fetches our fork [oroborius/LunaGC-Renewed](https://github.com/Oroborius/LunaGC-Renewed) and the resources @ `a64cf90` into `<install>/server`, then runs `build` there: `bin/remove-openstates.py … 6101` (Miliastra fix), `bin/fix-resources.py`, `./gradlew jar` → `LunaGC-7.0.jar`. `config_set` (region `os_usa`, questing on, no encryption) is applied to `config.json` by `run-server`. |
 | `[patch:windows]` | `repo:patch/windows/Astrolabe.dll` → `GenshinImpact_Data/Plugins/Astrolabe.dll`, sha256-pinned |
 | `[patch:linux]` | `repo:patch/linux/Astrolabe.wine.dll` → `GenshinImpact_Data/Plugins/Astrolabe.dll`, sha256-pinned, plus the tools (`Game.sh`, `bin/secsrv.py`, `bin/hostredirect.c`, …) |
 | `[linux]` | dwproton runner, Wine Mono, DXVK (sha256-pinned) and the security-file fetch step |
 
-### Server fork ([oroborius/LunaGC-Renewed](https://git.wyrd.games/oroborius/LunaGC-Renewed))
+### Server fork ([oroborius/LunaGC-Renewed](https://github.com/Oroborius/LunaGC-Renewed))
 
 A fork of upstream `136c3f1` carrying our 7.0 server fixes as ordinary, readable commits (no patch blob). Highlights:
 - `/banner` command, banner frames and timed banner rotation/pinning (`BannerCommand`, `BannerFrames`,
@@ -205,5 +205,5 @@ LunaGC console, log in, and you're in.
 
 ## Credits
 - [LunaGC-Renewed](https://github.com/Merprose2/LunaGC-Renewed) — the server
-- [GI-PS-Launcher](https://git.wyrd.games/oroborius/GI-PS-Launcher) — the launcher that consumes this repo
+- [GI-PS-Launcher](https://github.com/Oroborius/GI-PS-Launcher) — the launcher that consumes this repo
 - The `Astrolabe.dll` encryption patch — by xeondev

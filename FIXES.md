@@ -172,7 +172,7 @@ Off by default; enable with `GC_PAD_RATE=125 ./Game.sh`, and optionally pin a pa
 
 Fixes #1–#3 and the tooling live in this repo; #4 and #5 are edits to your own `server/config.json`.
 Controller lag (section above) is separate from the five fixes.
-[GI-PS-Launcher](https://git.wyrd.games/oroborius/GI-PS-Launcher) automates all of this from this
+[GI-PS-Launcher](https://github.com/Oroborius/GI-PS-Launcher) automates all of this from this
 repo's `patcher.cfg` (#4 and #5 via `config_set`), and also applies the server patch series in
 `server-patches/` — see the README.
 For personal, self-hosted use with your own server.
