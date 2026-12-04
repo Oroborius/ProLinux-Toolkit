@@ -30,13 +30,17 @@ Added files (copied from resources-overlay/ next to this script's repo root):
            Glide", quest step 48002) is missing from the snapshot. Copied only if absent; an
            existing identical file is fine, a different one is an error.
 
+Replaced files (taken from the server repo's resources-extra folder):
+  TAISHAN-1  Scripts/Scene/3/scene3_group133103015.lua: the snapshot skips Taishan Mansion's water
+             puzzle and unlocks the domain by itself. The server's copy has the working puzzle.
+
 Quest fixes (BinOutput JSON, checked field by field before and after):
   GLIDE-2  BinOutput/Quest/480.json step 48002: the snapshot still has an older version that
            finishes on a cutscene the 7.0 client never plays, so the gliding exam never starts.
            Use the current definition: register the exam group on start, finish/fail on the
            exam's result notification, unregister the group afterwards.
 """
-import json, os, sys, tempfile
+import hashlib, json, os, sys, tempfile
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -45,6 +49,16 @@ ADD_FILES = [
         "id": "GLIDE-1",
         "path": "Scripts/Scene/3/scene3_group133001244.lua",
         "src": os.path.join(HERE, "resources-overlay", "Scripts", "Scene", "3", "scene3_group133001244.lua"),
+    },
+]
+
+# Scripts replaced by the server repo's corrected copy (its resources-extra folder, next to resources).
+# Hashes ignore line endings.
+REPLACE_FILES = [
+    {
+        "id": "TAISHAN-1",
+        "path": "Scripts/Scene/3/scene3_group133103015.lua",
+        "old_sha256": "482da759654b830ad4dc44882bddec023bd0b6a3c680c3f6eac05c709d2612e7",
     },
 ]
 
@@ -97,6 +111,10 @@ FIXES = [
                b"\t{ id = 133001240, area = 1, pos = { x = 2048.671, y = 202.096, z = -1124.755 }, ",
     },
 ]
+
+
+def lf(data):
+    return data.replace(b"\r\n", b"\n")
 
 
 def write_atomic(path, data):
@@ -177,6 +195,31 @@ def main(argv):
             os.makedirs(os.path.dirname(dest), exist_ok=True)
             write_atomic(dest, want)
             print(f"added {tag}")
+    extra = os.path.join(os.path.dirname(os.path.abspath(root)), "resources-extra")
+    for rep in REPLACE_FILES:
+        dest = os.path.join(root, rep["path"])
+        tag = f"{rep['id']} {rep['path']}"
+        try:
+            with open(os.path.join(extra, rep["path"]), "rb") as fh:
+                want = fh.read()
+            with open(dest, "rb") as fh:
+                have = fh.read()
+        except OSError as e:
+            print(f"ERROR {tag}: cannot read: {e}")
+            errors += 1
+            continue
+        if lf(have) == lf(want):
+            print(f"ok    {tag}: already replaced")
+        elif hashlib.sha256(lf(have)).hexdigest() == rep["old_sha256"]:
+            needed += 1
+            if check:
+                print(f"NEED  {tag}: not replaced yet")
+            else:
+                write_atomic(dest, want)
+                print(f"replaced {tag}")
+        else:
+            print(f"ERROR {tag}: neither the expected original nor the fix - upstream changed? check by hand")
+            errors += 1
     for qf in QUEST_FIXES:
         path = os.path.join(root, qf["path"])
         tag = f"{qf['id']} {qf['path']} step {qf['sub']}"
