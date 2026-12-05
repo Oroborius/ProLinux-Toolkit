@@ -46,6 +46,9 @@ import hashlib, json, os, sys, tempfile
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 ADD_FILES = [
+    # Taken from the server repo's resources-extra folder (next to resources).
+    {"id": "GLIDE-5", "path": "Scripts/Scene/3/scene3_group133004148.lua"},
+    {"id": "GLIDE-6", "path": "Scripts/Scene/3/scene3_group133004149.lua"},
     {
         "id": "GLIDE-1",
         "path": "Scripts/Scene/3/scene3_group133001244.lua",
@@ -99,6 +102,14 @@ FIXES = [
         "path": "Scripts/Gadget/tree.lua",
         "old": b"    local count = #configIds\n\n    if length > 0 then\n",
         "new": b"    local count = #configIds\n\n    if count > 0 then\n",
+    },
+    {
+        # Amber's two glider courses in Mondstadt (quests 42702 and 42705) are loaded on demand,
+        # so their groups have to be listed in the scene block.
+        "id": "GLIDE-4",
+        "path": "Scripts/Scene/3/scene3_block3004.lua",
+        "old": b'groups = {\n\t{ id = 133004001, ',
+        "new": b'groups = {\n    { id = 133004149, area = 1, pos = { x = 2243.797, y = 258.259, z = -773.534 }, dynamic_load = false },\n    { id = 133004148, area = 1, pos = { x = 2349.575, y = 260.03, z = -700.192 }, dynamic_load = false },\n\t{ id = 133004001, ',
     },
     {
         "id": "SB-23",
@@ -179,7 +190,9 @@ def main(argv):
         dest = os.path.join(root, add["path"])
         tag = f"{add['id']} {add['path']}"
         try:
-            with open(add["src"], "rb") as fh:
+            src = add.get("src") or os.path.join(
+                os.path.dirname(os.path.abspath(root)), "resources-extra", add["path"])
+            with open(src, "rb") as fh:
                 want = fh.read()
         except OSError as e:
             print(f"ERROR {tag}: overlay file missing: {e}")
