@@ -1,6 +1,4 @@
--- Compatibility scene adapter for Amber 48002, not a recovered native 7.1 group.
--- Route, six 5-unit markers and 60-second exam: animepython aebc1c39019698224c4d18c01e88f60c95da3a19,
--- LQ480.lua / Q480ClientConfig.lua / Q480Marks.lua; positions remain the current scene3 dummy points.
+-- Amber's glider course for quest 48002, written for this server.
 local GROUP = 133001244
 monsters = {}
 npcs = {}
