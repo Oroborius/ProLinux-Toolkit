@@ -48,7 +48,12 @@ HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ADD_FILES = [
     # Taken from the server repo's resources-extra folder (next to resources).
     {"id": "GLIDE-5", "path": "Scripts/Scene/3/scene3_group133004148.lua"},
-    {"id": "GLIDE-6", "path": "Scripts/Scene/3/scene3_group133004149.lua"},
+    {
+        "id": "GLIDE-6",
+        "path": "Scripts/Scene/3/scene3_group133004149.lua",
+        # Earlier versions of the fork's file, updated in place.
+        "old_sha256": ["5cdaabced21dea73b0c06fe728ce77903b075624165fbd712f07a6bbf6bc08a6"],
+    },
     {
         "id": "GLIDE-1",
         "path": "Scripts/Scene/3/scene3_group133001244.lua",
